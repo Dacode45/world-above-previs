@@ -4,7 +4,7 @@ import { compile, sample } from '../src/timeline.js';
 import { camera, fades } from '../src/camera.js';
 import { cal, fixture, level } from './load.js';
 
-const levels = () => [fixture('gap-pass'), level('twin')];
+const levels = () => [fixture('gap-pass'), level('twin'), level('b002')];
 const snap = (tl, t) => {
   const s = sample(tl, t), c = camera(tl, t);
   return JSON.stringify([s.p, s.v, s.yaw, s.pose, c.pos, c.quat, c.fov, [...fades(tl, t)]]);
@@ -42,7 +42,7 @@ test('camera has no cuts: it moves less than 0.6 m per 1/60 s', () => {
   }
 });
 
-test('the opening level passes the checker with no errors', async () => {
+test('every level passes the checker with no errors', async () => {
   const { check } = await import('../src/checker.js');
-  assert.deepEqual(check(compile(level('twin'), cal)).filter(r => r.sev === 'error'), []);
+  for (const id of ['twin', 'b002']) assert.deepEqual(check(compile(level(id), cal)).filter(r => r.sev === 'error'), [], id);
 });

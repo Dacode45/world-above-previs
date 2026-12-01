@@ -1,1 +1,4 @@
-[{ "id": "twin", "title": "Twin cylinders: the opening (tool demo)" }]
+[
+  { "id": "twin", "title": "Twin cylinders: the opening (tool demo)" },
+  { "id": "b002", "title": "B002 Intake shaft (draft 1, grey box)" }
+]
