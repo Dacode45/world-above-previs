@@ -7,7 +7,8 @@ import { specMarkdown } from './spec.js';
 import { createView } from './render.js';
 
 const $ = id => document.getElementById(id), FRAME = 1 / 30, SPEEDS = [0.25, 0.5, 1, 2];
-const getJSON = p => fetch(p).then(r => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
+// no-cache: revalidate, so a deploy never mixes new code with an old cached calibration or level (NaN run).
+const getJSON = p => fetch(p, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); });
 const view = createView($('view'));
 let tl, report, t = 0, playing = false, speed = 1, orbit = null, last = 0;
 
