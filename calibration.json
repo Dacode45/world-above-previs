@@ -68,7 +68,7 @@
   "body": {
     "radius":     { "value": 0.35, "unit": "m",   "status": "provisional","src": "capsule, not measured" },
     "height":     { "value": 1.8,  "unit": "m",   "status": "provisional","src": "capsule, not measured" },
-    "crouch":     { "value": 0.9,  "unit": "m",   "status": "provisional","src": "design B005 draft 2: crouch capsule, not measured (measure before the gantry height is final)" }
+    "crouch":     { "value": 0.8,  "unit": "m",   "status": "provisional","src": "reviews/b005.md 2026-12-01: the controller has no crouch; the new duck state uses a 0.8 m capsule (studio prompt 025). Not measured yet" }
   },
   "rules": {
     "requiredReach":{ "value": 0.70, "unit": "x", "status": "provisional","src": "handoff: mandatory gaps use 60-70% of reliable range" },
