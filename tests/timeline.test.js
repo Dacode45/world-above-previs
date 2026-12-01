@@ -42,8 +42,7 @@ test('camera has no cuts: it moves less than 0.6 m per 1/60 s', () => {
   }
 });
 
-// Known errors wait for a director redesign (010c: pipe climb stops 1 m under the top, no pipe-top mantle). Remove each when fixed.
-const KNOWN = { b002: ['climb 18', 'climb 19'], b004: ['climb 2', 'climb 3'], b004alt: ['climb 2', 'climb 3'] };
+const KNOWN = {}; // level id -> ['rule step', ...] for errors that wait on a director redesign
 test('every level passes the checker with no errors except the known ones', async () => {
   const { check } = await import('../src/checker.js');
   for (const id of ['twin', 'b002', 'b003', 'b004', 'b004alt', 'b005', 'b006'])

@@ -6,7 +6,7 @@ import { camera } from './camera.js';
 import { add, sub, dot, norm, cross, quatForward, deg } from './math.js';
 
 const GROUND = new Set(['RUN', 'SPRINT', 'WALK', 'PIPE', 'SLIDE', 'CHUTE', 'WAIT', 'EQUIP', 'RECOVER', 'RIDE']);
-const WALL = new Set(['WALLRUN', 'SCRAMBLE', 'CLIMB', 'ROTATE', 'MANTLE', 'HANG']);
+const WALL = new Set(['WALLRUN', 'SCRAMBLE', 'CLIMB', 'CATCH', 'ROTATE', 'MANTLE', 'HANG']);
 const STEP = 1 / 30;
 
 export function check(tl, { aspect = 4 / 3 } = {}) {
@@ -23,7 +23,7 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
     // Reach margin: how much of the reliable range the gap uses.
     if (seg.air && a.gap == null && !seg.info.unreachable) {
       const landY = seg.end.p[1], hz = seg.end.h, vmax = seg.verb === 'JUMP' || seg.verb === 'DROP' ? C.run.topSpeed : seg.end.speed;
-      const g = C.air.gravity, vy0 = seg.verb === 'JUMP' ? g * C.air.jumpAirtime / 2 : seg.verb === 'DROP' ? 0 : seg.verb === 'WALLJUMP' || seg.verb === 'ZIGZAG' ? C.walljump.up : C.pipe.releaseUp;
+      const g = seg.verb === 'JUMP' || seg.verb === 'DROP' ? C.air.gravity : C.air.ctlGravity, vy0 = seg.verb === 'JUMP' ? g * C.air.jumpAirtime / 2 : seg.verb === 'DROP' ? 0 : seg.verb === 'WALLJUMP' || seg.verb === 'ZIGZAG' ? C.walljump.up : C.pipe.releaseUp;
       const dy = landY - seg.start.p[1], disc = vy0 * vy0 - 2 * g * dy, reach = vmax * (vy0 + Math.sqrt(Math.max(0, disc))) / g;
       // Gap = distance from takeoff to the first support at landing height after leaving the takeoff surface.
       const from = supportAt(G, seg.start.p)?.id;
@@ -62,7 +62,7 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
       const pipe = byId(G, a.pipe), top = pipe && Math.max(pipe.a[1], pipe.b[1]) - C.pipe.topGap;
       if (pipe && seg.end.p[1] > top + 1e-6) add_('error', 'climb', seg, tEnd, pipe.id, `climb ends with the feet at ${seg.end.p[1].toFixed(2)} m; the game stops them at ${top.toFixed(2)} m (${C.pipe.topGap} m under the pipe top)`);
     }
-    if (seg.verb === 'MANTLE' && ['CLIMB', 'ROTATE', 'HANG'].includes(S[seg.i - 1]?.verb))
+    if (seg.verb === 'MANTLE' && ['CLIMB', 'ROTATE', 'HANG', 'CATCH'].includes(S[seg.i - 1]?.verb))
       add_('error', 'climb', seg, seg.t0, a.ledge, `mantle straight from a pipe: the game has no pipe-top mantle, the only exit is a release (DISMOUNT)`);
     if (seg.verb === 'MANTLE') {
       const h = seg.info.height;

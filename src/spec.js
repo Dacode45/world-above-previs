@@ -81,7 +81,7 @@ export function specMarkdown(tl, report) {
   out.push('', '## Mechanics used (from calibration.json)', '');
   const used = new Set(tl.segments.map(s => s.verb)); if (tl.hazards.length) used.add('HAZARD'); if (tl.collapses.length || L.falls || tl.sleds?.length) used.add('FALLS');
   const groups = { run: ['RUN', 'SPRINT', 'WALK', 'PIPE'], air: ['JUMP', 'DROP', 'WALLJUMP', 'ZIGZAG', 'CORNER', 'DISMOUNT', 'TRANSFER'], wallrun: ['WALLRUN'], walljump: ['WALLJUMP', 'ZIGZAG'],
-    scramble: ['SCRAMBLE'], mantle: ['MANTLE'], slide: ['SLIDE'], chute: ['CHUTE'], land: ['RECOVER'], hazard: ['HAZARD'], rules: ['FALLS'], body: ['RIDE'], pipe: ['CLIMB', 'ROTATE', 'DISMOUNT', 'TRANSFER'] };
+    scramble: ['SCRAMBLE'], mantle: ['MANTLE'], slide: ['SLIDE'], chute: ['CHUTE'], land: ['RECOVER'], hazard: ['HAZARD'], rules: ['FALLS'], body: ['RIDE'], pipe: ['CATCH', 'CLIMB', 'ROTATE', 'DISMOUNT', 'TRANSFER'] };
   row(['Value', 'Number', 'Status', 'Source']); row(['---', '---', '---', '---']);
   for (const [grp, verbs] of Object.entries(groups)) if (verbs.some(v => used.has(v)))
     for (const [k, v] of Object.entries(C[grp])) if (!k.startsWith('expect')) row([`${grp}.${k}`, `${v.value} ${v.unit}`, v.status, v.src]);

@@ -26,6 +26,7 @@ export function compile(level, cal) {
       const v = sl.vel(t1 - 0.01);
       return { dur, at, info: { ride: sl.id }, end: { p: at(dur).p, h: s.h, speed: v[0] * s.h[0] + v[2] * s.h[1], vy: v[1] } };
     },
+    geo(id) { const g = byId(geometry, id); if (!g) throw new Error(`no geometry "${id}"`); return g; },
     landY(a, s) {
       if (typeof a.land === 'number') return a.land;
       if (typeof a.land === 'string') { const g = byId(geometry, a.land); if (!g) throw new Error(`land: no geometry "${a.land}"`); return topOf(g); }

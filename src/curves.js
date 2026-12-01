@@ -138,6 +138,20 @@ function rotateCurve(s, a, C) {
   return { dur, at, end: { p: at(dur).p, h: turn(s.h, ang), speed: 0, vy: 0 } };
 }
 
+const pipeTop = g => Math.max(g.a[1], g.b[1]);
+// Pipe grab (game startPipe): swing round the axis to the quarter side opposite the approach, at hangRadius,
+// in catchTime with a smoothstep, facing the axis. `side` -1 swings left (the game does this when the right arc is blocked).
+// shortcut: no blocked-arc test (the capsule check reports a hit), and TRANSFER/JUMP->ROTATE grabs in older levels skip it.
+function catchCurve(s, a, C, ctx) {
+  const g = ctx.geo(a.pipe), c = [g.a[0], g.a[2]], q = Math.PI / 2, rad = C.pipe.hangRadius;
+  const a0 = Math.atan2(s.p[0] - c[0], s.p[2] - c[1]), r0 = Math.hypot(s.p[0] - c[0], s.p[2] - c[1]);
+  let mag = Math.round((a0 + Math.PI) / q) * q - a0; while (Math.abs(mag) > Math.PI * 1.25) mag -= Math.sign(mag) * 2 * Math.PI;
+  const to = a0 + (a.side ?? 1) * Math.abs(mag), dur = C.pipe.catchTime;
+  const at = τ => { const u = clamp(τ / dur, 0, 1), e = u * u * (3 - 2 * u), ang = a0 + (to - a0) * e, r = r0 + (rad - r0) * e;
+    return { p: [c[0] + Math.sin(ang) * r, s.p[1], c[1] + Math.cos(ang) * r], yaw: yawOf([-Math.sin(ang), -Math.cos(ang)]), pose: 'climb' }; };
+  return { dur, at, end: { p: at(dur).p, h: [-Math.sin(to), -Math.cos(to)], speed: 0, vy: 0 } };
+}
+
 const standCurve = (s, dur, pose = 'stand') => ({ dur, at: () => ({ p: s.p, yaw: yawOf(s.h), pose }), end: { ...s, speed: 0, vy: 0, wr: undefined } });
 
 // verb -> (state, action, numbers, ctx). ctx.landY(action, state) resolves `land` to a height.
@@ -153,17 +167,20 @@ export const VERBS = {
   DROP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir)), a.speed ?? s.speed, Math.min(0, s.vy), C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
   WALLRUN: wallrunCurve,
   CORNER: (s, a, C) => a.wall ? wallrunCurve(s, a, C) : cornerCurve(s, a, C),
-  WALLJUMP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.walljump.out, C.walljump.up, C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
-  SCRAMBLE: (s, a, C) => { const g = C.air.gravity, v = C.scramble.up; return riseCurve(s, v, g, a.dur ?? v / g, 'scramble'); },
+  WALLJUMP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.walljump.out, C.walljump.up, C.air.ctlGravity, { landY: ctx.landY(a, s), gap: a.gap }),
+  SCRAMBLE: (s, a, C) => { const g = C.air.ctlGravity, v = C.scramble.up; return riseCurve(s, v, g, a.dur ?? v / g, 'scramble'); },
   MANTLE: (s, a, C, ctx) => mantleCurve(s, a, C, ctx.landY(a, s)),
   SLIDE: slideCurve,
   CHUTE: chuteCurve,
-  CLIMB: (s, a, C) => { const v = C.pipe.climbSpeed * Math.sign(a.height), dur = Math.abs(a.height) / C.pipe.climbSpeed;
-    return { dur, at: τ => ({ p: add(s.p, [0, v * τ, 0]), yaw: yawOf(s.h), pose: 'climb', phase: v * τ }), end: { p: add(s.p, [0, a.height, 0]), h: s.h, speed: 0, vy: 0 } }; },
+  // `height` in metres, or "stop": up to where the game stops the climb (pipe top - topGap).
+  CLIMB: (s, a, C, ctx) => { const hgt = a.height === 'stop' ? pipeTop(ctx.geo(a.pipe)) - C.pipe.topGap - s.p[1] : a.height;
+    const v = C.pipe.climbSpeed * Math.sign(hgt), dur = Math.abs(hgt) / C.pipe.climbSpeed;
+    return { dur, at: τ => ({ p: add(s.p, [0, v * τ, 0]), yaw: yawOf(s.h), pose: 'climb', phase: v * τ }), end: { p: add(s.p, [0, hgt, 0]), h: s.h, speed: 0, vy: 0 } }; },
+  CATCH: catchCurve,
   ROTATE: rotateCurve,
   // Pipe release: always straight away from the pipe (03A), then ballistic; TRANSFER ends at a grab after `gap`.
-  DISMOUNT: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.pipe.releaseOut, C.pipe.releaseUp, C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
-  TRANSFER: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.pipe.releaseOut, C.pipe.releaseUp, C.air.gravity, { gap: a.gap }),
+  DISMOUNT: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.pipe.releaseOut, C.pipe.releaseUp, C.air.ctlGravity, { landY: ctx.landY(a, s), gap: a.gap }),
+  TRANSFER: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.pipe.releaseOut, C.pipe.releaseUp, C.air.ctlGravity, { gap: a.gap }),
   WAIT: (s, a) => standCurve(s, a.dur ?? 1, a.pose),
   HANG: (s, a) => standCurve(s, a.dur ?? 0.8, 'climb'),                 // hold a pipe or ledge, no move
   RECOVER: (s, a, C) => standCurve(s, C.land.hardRecovery, 'recover'),  // hard-landing recovery

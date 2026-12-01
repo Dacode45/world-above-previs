@@ -11,6 +11,7 @@
     "jumpHeight": { "value": 0.91, "unit": "m",   "status": "measured",   "src": "03B ordinary jump 0.91 m every time" },
     "jumpAirtime":{ "value": 1.02, "unit": "s",   "status": "measured",   "src": "03B 1.02 s air; distances 3.36/5.49/9.73 m at 3.3/5.4/9.6 m/s agree" },
     "gravity":    { "value": 7.0,  "unit": "m/s2","status": "derived",    "src": "8*jumpHeight/airtime^2. Hard-landing row (8 m drop, -11.9 m/s) implies ~8.9: falls of many metres run ~10% slow" },
+    "ctlGravity": { "value": 7.0,  "unit": "m/s2","status": "provisional","src": "controller air (wall jump, scramble, pipe release). Code: gravity 9.81 (ParkourController.ts:156, space.csn defaults). Measured P02 scramble peaks and the chamber chain fit 7. Not settled: 010c T-27 measures it" },
     "speedHeld":  { "value": 1.0,  "unit": "x",   "status": "measured",   "src": "03B horizontal speed held 100% with a touch joystick" }
   },
   "wallrun": {
@@ -50,7 +51,9 @@
     "maxSpeed":   { "value": 16.7, "unit": "m/s", "status": "measured",   "src": "P02 duct peak 16.7" }
   },
   "pipe": {
-    "climbSpeed": { "value": 2.5,  "unit": "m/s", "status": "provisional","src": "not measured" },
+    "climbSpeed": { "value": 2.6,  "unit": "m/s", "status": "configured", "src": "pipeClimbSpeed 2.6 (ParkourController.ts:172), not measured" },
+    "hangRadius": { "value": 1.0,  "unit": "m",   "status": "configured", "src": "pipe radius 0.35 + pipeOffset 0.35 + capsule 0.3, axis to body centre (ParkourController.ts:171,1176)" },
+    "catchTime":  { "value": 0.5,  "unit": "s",   "status": "configured", "src": "PIPE_CATCH_TIME: the grab swings the body round the pipe to the far side from the approach (ParkourController.ts:120,1171-1197)" },
     "quarterTurn":{ "value": 0.22, "unit": "s",   "status": "measured",   "src": "03B flick 0.22 s per quarter turn" },
     "releaseOut": { "value": 6.5,  "unit": "m/s", "status": "measured",   "src": "configured 6.5 out" },
     "releaseUp":  { "value": 2.3,  "unit": "m/s", "status": "derived",    "src": "configured 5.5, but measured transfer 5.5 m with -0.55 m height change needs 2.3 at gravity 7" },

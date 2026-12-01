@@ -119,8 +119,21 @@ test('a pipe climb stops topGap under the pipe top, and a pipe has no mantle exi
     sentence: [{ beat: 'T', verb: 'CLIMB', height: h, pipe: 'P' }, { verb: 'DISMOUNT', land: 'F' }],
   });
   const climb = r => r.filter(x => x.rule === 'climb');
-  assert.deepEqual(climb(check(compile(lv(5 - cal.pipe.topGap), cal))), []);
+  assert.deepEqual(climb(check(compile(lv(5 - cal.pipe.topGap.value), cal))), []);
   assert.ok(climb(check(compile(lv(5.5), cal))).some(x => x.geo === 'P' && x.msg.includes('stops them')));
   const m = lv(3); m.sentence[1] = { verb: 'MANTLE', ledge: 'F' };
   assert.ok(climb(check(compile(m, cal))).some(x => x.msg.includes('no pipe-top mantle')));
+});
+test('CATCH swings the body to the far side at hangRadius, facing the pipe; CLIMB "stop" ends topGap under the top', () => {
+  const lv = {
+    id: 'x', start: { p: [0, 0, 0], yaw: 90 },
+    geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [4, 1, 4] }, { id: 'P', type: 'pipe', a: [1.2, 0, 0], b: [1.2, 6, 0], r: 0.35 }],
+    sentence: [{ beat: 'T', verb: 'CATCH', pipe: 'P' }, { verb: 'CLIMB', height: 'stop', pipe: 'P' }],
+  };
+  const tl = compile(lv, cal), [c, k] = tl.segments, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} vs ${b}`);
+  assert.ok(c.start.h[0] > 0.99, 'starts heading +X');
+  near(c.end.p[0], 1.2 + cal.pipe.hangRadius.value); near(c.end.p[2], 0); near(c.end.h[0], -1);
+  near(c.dur, cal.pipe.catchTime.value);
+  near(k.end.p[1], 6 - cal.pipe.topGap.value);
+  assert.deepEqual(check(tl).filter(x => x.rule === 'climb'), []);
 });
