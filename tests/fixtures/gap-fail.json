@@ -1,0 +1,13 @@
+{
+  "id": "gap-fail", "title": "Fixture: 9.5 m gap (must fail: too far)",
+  "start": { "p": [0, 0, 0.5], "yaw": 0, "speed": 0 },
+  "geometry": [
+    { "id": "A", "type": "box", "p": [0, -0.5, 5], "s": [4, 1, 10] },
+    { "id": "B", "type": "box", "p": [0, -0.5, 24.15], "s": [4, 1, 9.7] }
+  ],
+  "sentence": [
+    { "beat": "T1", "verb": "RUN", "dist": 9.3 },
+    { "verb": "JUMP", "land": "B" },
+    { "verb": "RUN", "dist": 3 }
+  ]
+}

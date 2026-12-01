@@ -1,0 +1,7 @@
+{
+  "name": "world-above-previs",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic previs and rule checker for The World Above. No build step.",
+  "scripts": { "test": "node --test", "check": "node tools/check.js --all" }
+}

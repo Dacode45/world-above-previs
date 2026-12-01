@@ -1,0 +1,82 @@
+{
+  "_about": "Every tuning number the previs uses. Source: meta-studio-prototype/Docs/CALIBRATION.md (Prototype 02, 03A, 03B; scripted editor preview, not a phone). status: measured = read from a measured row; derived = computed from measured rows; provisional = configured value, design default, or guess. When Horizon tuning changes, change only this file.",
+  "source_commit_note": "CALIBRATION.md as of 2026-11-30 (03B repeat pass)",
+
+  "run": {
+    "topSpeed":   { "value": 10.1, "unit": "m/s", "status": "measured",   "src": "03B run 0->90%: peak 10.1" },
+    "accelTime90":{ "value": 0.45, "unit": "s",   "status": "measured",   "src": "03B accel 0.45 s 0->90%" },
+    "walkSpeed":  { "value": 2.0,  "unit": "m/s", "status": "provisional","src": "not measured" }
+  },
+  "air": {
+    "jumpHeight": { "value": 0.91, "unit": "m",   "status": "measured",   "src": "03B ordinary jump 0.91 m every time" },
+    "jumpAirtime":{ "value": 1.02, "unit": "s",   "status": "measured",   "src": "03B 1.02 s air; distances 3.36/5.49/9.73 m at 3.3/5.4/9.6 m/s agree" },
+    "gravity":    { "value": 7.0,  "unit": "m/s2","status": "derived",    "src": "8*jumpHeight/airtime^2. Hard-landing row (8 m drop, -11.9 m/s) implies ~8.9: falls of many metres run ~10% slow" },
+    "speedHeld":  { "value": 1.0,  "unit": "x",   "status": "measured",   "src": "03B horizontal speed held 100% with a touch joystick" }
+  },
+  "wallrun": {
+    "limit":      { "value": 2.2,  "unit": "s",   "status": "measured",   "src": "P02 full run 2.20 s; 03A max 2.2 s" },
+    "decayK":     { "value": 0.55, "unit": "",    "status": "measured",   "src": "03A speed(t)=v0*(1-k*(t/T)^p); fades to ~45% (03B)" },
+    "decayP":     { "value": 1.6,  "unit": "",    "status": "provisional","src": "03A configured exponent; 03B speeds 9.6/9.2/8.3/6.9/4.1 fit within ~1 m/s" },
+    "releaseSpeed":{"value": 3.0,  "unit": "m/s", "status": "measured",   "src": "03A released below 3.0 ('too slow' at ~2.1 s)" },
+    "gravityStart":{"value": 1.2,  "unit": "m/s2","status": "measured",   "src": "gravity ramp 1.2->6 m/s2 (configured, unchanged P02-03B)" },
+    "gravityEnd": { "value": 6.0,  "unit": "m/s2","status": "measured",   "src": "same" },
+    "maxFall":    { "value": 6.0,  "unit": "m/s", "status": "measured",   "src": "exit vertical -6.0 m/s in every long run" },
+    "minEntry":   { "value": 6.0,  "unit": "m/s", "status": "provisional","src": "P02 '>=6 m/s'; 03B removed the entry floor" },
+    "expect_P02": { "value": [2.2, 13.95, 6.44], "unit": "s,m,m", "status": "measured", "src": "P02 full run: before decay existed; horizontal no longer valid, drop still valid" },
+    "expect_03B": { "value": [9.6, 2.07, 15.56, 5.63], "unit": "v0,s,m,m", "status": "measured", "src": "03B turbine run" }
+  },
+  "walljump": {
+    "out":        { "value": 6.5,  "unit": "m/s", "status": "provisional","src": "configured 6.5 out / 8 up" },
+    "up":         { "value": 8.0,  "unit": "m/s", "status": "provisional","src": "configured; chamber chain 10->22.8 m agrees with gravity 7" },
+    "buffer":     { "value": 0.2,  "unit": "s",   "status": "measured",   "src": "03A wallJumpBuffer" },
+    "contactDist":{ "value": 0.6,  "unit": "m",   "status": "measured",   "src": "fires within 0.6 m of the wall" }
+  },
+  "scramble": {
+    "up":         { "value": 6.2,  "unit": "m/s", "status": "provisional","src": "configured; P02 peaks +2.9..+3.35 m agree with gravity 7" }
+  },
+  "mantle": {
+    "maxLedge":   { "value": 2.3,  "unit": "m",   "status": "measured",   "src": "mantle ledge <= 2.3 m above feet" },
+    "riseSpeed":  { "value": 2.4,  "unit": "m/s", "status": "derived",    "src": "03B rises 4.7->7.0 m in ~0.95 s" },
+    "overTime":   { "value": 0.3,  "unit": "s",   "status": "measured",   "src": "03B 'over 0.3 s'" },
+    "overDist":   { "value": 0.8,  "unit": "m",   "status": "provisional","src": "not measured" }
+  },
+  "slide": {
+    "decel":      { "value": 3.31, "unit": "m/s2","status": "derived",    "src": "03B entry 9.5, exit 3.8, 1.72 s" },
+    "exitSpeed":  { "value": 3.8,  "unit": "m/s", "status": "measured",   "src": "03B exit 3.7-3.8 (design ends below 3.5-3.8)" },
+    "height":     { "value": 0.9,  "unit": "m",   "status": "provisional","src": "slide capsule height, not measured" }
+  },
+  "chute": {
+    "accel":      { "value": 1.2,  "unit": "m/s2","status": "provisional","src": "configured slope gravity; P02 duct" },
+    "maxSpeed":   { "value": 16.7, "unit": "m/s", "status": "measured",   "src": "P02 duct peak 16.7" }
+  },
+  "pipe": {
+    "climbSpeed": { "value": 2.5,  "unit": "m/s", "status": "provisional","src": "not measured" },
+    "quarterTurn":{ "value": 0.22, "unit": "s",   "status": "measured",   "src": "03B flick 0.22 s per quarter turn" },
+    "releaseOut": { "value": 6.5,  "unit": "m/s", "status": "measured",   "src": "configured 6.5 out" },
+    "releaseUp":  { "value": 2.3,  "unit": "m/s", "status": "derived",    "src": "configured 5.5, but measured transfer 5.5 m with -0.55 m height change needs 2.3 at gravity 7" },
+    "grabReach":  { "value": 1.0,  "unit": "m",   "status": "measured",   "src": "grabbed at 0.88-0.97 m gap, reach 1.0" },
+    "radius":     { "value": 0.35, "unit": "m",   "status": "provisional","src": "visual" }
+  },
+  "body": {
+    "radius":     { "value": 0.35, "unit": "m",   "status": "provisional","src": "capsule, not measured" },
+    "height":     { "value": 1.8,  "unit": "m",   "status": "provisional","src": "capsule, not measured" }
+  },
+  "rules": {
+    "requiredReach":{ "value": 0.70, "unit": "x", "status": "provisional","src": "handoff: mandatory gaps use 60-70% of reliable range" },
+    "requiredTarget":{"value": 0.60, "unit": "x", "status": "provisional","src": "warn above this" },
+    "optionalReach":{ "value": 0.85, "unit": "x", "status": "provisional","src": "handoff: optional ~85%" },
+    "edgeWarn":   { "value": 0.5,  "unit": "m",   "status": "provisional","src": "landing closer than this to an edge warns" },
+    "penetration":{ "value": 0.05, "unit": "m",   "status": "provisional","src": "capsule overlap allowed before error" }
+  },
+  "camera": {
+    "arm":        { "value": 5.0,  "unit": "m",   "status": "provisional","src": "handoff section 6" },
+    "pitch":      { "value": 15,   "unit": "deg", "status": "provisional","src": "handoff section 6" },
+    "fov":        { "value": 60,   "unit": "deg", "status": "provisional","src": "handoff section 6" },
+    "targetHeight":{"value": 1.5,  "unit": "m",   "status": "provisional","src": "look-at height above feet" },
+    "anticipation":{"value": 0.6,  "unit": "s",   "status": "provisional","src": "heading looks ahead this far (handoff max 1.5)" },
+    "blend":      { "value": 0.8,  "unit": "s",   "status": "provisional","src": "rig blend time" },
+    "fadeIn":     { "value": 0.25, "unit": "s",   "status": "provisional","src": "occluder fade-out time" },
+    "fadeHold":   { "value": 0.6,  "unit": "s",   "status": "provisional","src": "hysteresis hold before restore" },
+    "fadeOut":    { "value": 0.5,  "unit": "s",   "status": "provisional","src": "restore time" }
+  }
+}
