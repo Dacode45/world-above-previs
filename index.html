@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>The World Above · previs</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  :root { --ink: #24292d; --pale: rgba(248, 249, 250, 0.86); --line: #c9d0d4; --err: #d43b3b; --warn: #e2a21b; --accent: #2f8fa0; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 16px/1.3 -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #dfe7ec; touch-action: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .bar { position: fixed; left: 0; right: 0; display: flex; gap: 8px; align-items: center; padding: 10px max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left)); background: var(--pale); backdrop-filter: blur(8px); }
+  #top { top: 0; } #bottom { bottom: 0; flex-direction: column; align-items: stretch; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  button, select { min-width: 52px; min-height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; }
+  button.on { background: var(--ink); color: #fff; }
+  button:active { transform: scale(0.96); }
+  #title { font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #hud { font: 13px/1.35 ui-monospace, Menlo, monospace; white-space: pre; }
+  #time { font: 600 15px ui-monospace, Menlo, monospace; min-width: 9ch; text-align: right; }
+  #scrub { position: relative; height: 56px; touch-action: none; }
+  #track { position: absolute; left: 0; right: 0; top: 22px; height: 12px; border-radius: 6px; background: #d6dcdf; overflow: hidden; }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+  #head { position: absolute; top: 12px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; background: var(--ink); pointer-events: none; }
+  .beat { position: absolute; top: 0; height: 56px; border-left: 1px solid #8a969c; padding-left: 3px; font-size: 11px; color: #5b666c; pointer-events: none; white-space: nowrap; }
+  .mark { position: absolute; top: 38px; width: 26px; height: 18px; margin-left: -13px; border-radius: 9px; border: 2px solid #fff; }
+  .mark.error { background: var(--err); } .mark.warning { background: var(--warn); }
+  #sub { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); max-width: min(80vw, 760px); padding: 8px 16px; border-radius: 8px; background: rgba(20, 24, 27, 0.72); color: #fff; font-size: 20px; text-align: center; display: none; }
+  #sub b { color: #9fe0ea; font-weight: 600; }
+  #panel { position: fixed; right: 12px; top: 84px; max-height: calc(100% - 270px); width: min(420px, 46vw); overflow: auto; padding: 12px; border-radius: 14px; background: var(--pale); backdrop-filter: blur(8px); display: none; }
+  #panel h3 { margin: 4px 0 10px; }
+  .finding { padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; background: #fff; border-left: 6px solid var(--warn); min-height: 52px; }
+  .finding.error { border-left-color: var(--err); }
+  .finding small { color: #5b666c; display: block; margin-bottom: 2px; }
+  #hudbox { position: fixed; left: 12px; top: 84px; padding: 8px 10px; border-radius: 10px; background: var(--pale); }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="top" class="bar">
+  <select id="level" aria-label="Section"></select>
+  <div id="title"></div>
+  <button id="prevBeat" aria-label="Previous beat">⏮ Beat</button>
+  <button id="nextBeat" aria-label="Next beat">Beat ⏭</button>
+  <button id="orbit" aria-label="Free orbit overview">Orbit</button>
+  <button id="rules" aria-label="Rule check panel">Rules</button>
+  <button id="spec" aria-label="Export the Studio spec">Spec</button>
+</div>
+<div id="hudbox"><div id="hud"></div></div>
+<div id="sub"></div>
+<div id="panel"></div>
+<div id="bottom" class="bar">
+  <div id="scrub"><div id="track"><div id="fill"></div></div><div id="head"></div></div>
+  <div class="row">
+    <button id="play" aria-label="Play or pause">▶</button>
+    <button id="back" aria-label="Back one frame">◀ 1f</button>
+    <button id="fwd" aria-label="Forward one frame">1f ▶</button>
+    <button id="speed" aria-label="Playback speed">1×</button>
+    <span id="time"></span>
+    <span style="flex:1"></span>
+    <span id="rig" style="font-size:13px;color:#5b666c"></span>
+  </div>
+</div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
