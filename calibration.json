@@ -57,6 +57,9 @@
     "grabReach":  { "value": 1.0,  "unit": "m",   "status": "measured",   "src": "grabbed at 0.88-0.97 m gap, reach 1.0" },
     "radius":     { "value": 0.35, "unit": "m",   "status": "provisional","src": "visual" }
   },
+  "land": {
+    "hardRecovery":{"value": 0.5,  "unit": "s",   "status": "provisional","src": "director B002 rev 2: keep 0.5 s, not measured" }
+  },
   "body": {
     "radius":     { "value": 0.35, "unit": "m",   "status": "provisional","src": "capsule, not measured" },
     "height":     { "value": 1.8,  "unit": "m",   "status": "provisional","src": "capsule, not measured" }

@@ -4,7 +4,7 @@ import { supportAt, capsuleHit, sdist, byId, topOf, occluders } from './geom.js'
 import { camera } from './camera.js';
 import { add, sub, dot, norm, cross, quatForward, deg } from './math.js';
 
-const GROUND = new Set(['RUN', 'SPRINT', 'WALK', 'PIPE', 'SLIDE', 'CHUTE', 'WAIT', 'EQUIP']);
+const GROUND = new Set(['RUN', 'SPRINT', 'WALK', 'PIPE', 'SLIDE', 'CHUTE', 'WAIT', 'EQUIP', 'RECOVER']);
 const WALL = new Set(['WALLRUN', 'SCRAMBLE', 'CLIMB', 'ROTATE', 'MANTLE']);
 const STEP = 1 / 30;
 
@@ -66,16 +66,22 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
     }
 
     // Wallrun: limit, release speed, and a wall on the stated side.
-    if (seg.verb === 'WALLRUN') {
-      if (seg.dur > C.wallrun.limit + 1e-6) add_('error', 'wallrun', seg, seg.t0, a.wallId, `wallrun ${seg.dur.toFixed(2)} s is longer than the ${C.wallrun.limit} s limit`);
+    if (seg.info.wallrun) {
+      if (seg.info.clock > C.wallrun.limit + 1e-6) add_('error', 'wallrun', seg, seg.t0, a.wallId, `wallrun clock ${seg.info.clock.toFixed(2)} s is longer than the ${C.wallrun.limit} s limit`);
       if (seg.info.exitSpeed < C.wallrun.releaseSpeed) add_('error', 'wallrun', seg, tEnd, a.wallId, `speed falls to ${seg.info.exitSpeed.toFixed(2)} m/s, below the ${C.wallrun.releaseSpeed} m/s release`);
-      if (seg.info.v0 < C.wallrun.minEntry) add_('warning', 'wallrun', seg, seg.t0, a.wallId, `entry speed ${seg.info.v0.toFixed(2)} m/s is under ${C.wallrun.minEntry} m/s (provisional)`);
+      if (seg.info.v0 < C.wallrun.minEntry && seg.start.wr == null) add_('warning', 'wallrun', seg, seg.t0, a.wallId, `entry speed ${seg.info.v0.toFixed(2)} m/s is under ${C.wallrun.minEntry} m/s (provisional)`);
       const side = a.wall === 'L' ? -1 : 1;
       for (const u of [0.05, 0.5, 0.95]) {
         const s = seg.at(seg.dur * u), h = [Math.sin(s.yaw), Math.cos(s.yaw)], r = [-h[1] * side, h[0] * side];
         const probe = [s.p[0] + r[0] * (C.body.radius + 0.15), s.p[1] + 1, s.p[2] + r[1] * (C.body.radius + 0.15)];
         if (!G.some(g => g.tag !== 'distant' && sdist(g, probe) < 0.2)) { add_('error', 'wallrun', seg, seg.t0 + seg.dur * u, a.wallId, `no wall on the ${a.wall === 'L' ? 'left' : 'right'}`); break; }
       }
+    }
+
+    // A scramble wall that is not the way up (no mantle onto it next) must be out of mantle reach from the peak.
+    if (seg.verb === 'SCRAMBLE' && a.wallId && !(next?.verb === 'MANTLE' && next.action.ledge === a.wallId)) {
+      const wall = byId(G, a.wallId), over = wall ? topOf(wall) - seg.end.p[1] : Infinity;
+      if (over <= C.mantle.maxLedge) add_('error', 'scramble', seg, tEnd, a.wallId, `wall top is ${over.toFixed(2)} m over the scramble peak: a player can mantle it (limit ${C.mantle.maxLedge} m)`);
     }
 
     // Grabs and wall contacts at the end of a gap flight.

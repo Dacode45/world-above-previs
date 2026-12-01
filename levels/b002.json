@@ -1,7 +1,7 @@
 {
   "id": "b002",
-  "title": "B002 Intake shaft (draft 1, grey box)",
-  "status": "draft 1 from design/sections/b002-intake-shaft.md; geometry laid out by the previs from the design limits",
+  "title": "B002 Intake shaft (revision 2, grey box)",
+  "status": "revision 2 from design/sections/b002-intake-shaft.md and the director notes of 2026-11-30; geometry laid out by the previs from the design limits",
   "dialogueStatus": "no subtitles yet (lines not written)",
   "units": "Shaft axis at (-5, 5); start deck top y = 12",
   "beats": [
@@ -10,14 +10,14 @@
     { "id": "B002.3", "name": "Hard landing and chute", "chapter": "Intake shaft" },
     { "id": "B002.4", "name": "Cable climb", "chapter": "Intake shaft" }
   ],
-  "start": { "p": [0, 12, 0], "yaw": 0, "speed": 0 },
+  "start": { "p": [-1.72, 12, 1.59], "yaw": 0, "speed": 0 },
   "geometry": [
     { "id": "S_shell", "name": "Intake shaft", "type": "shell", "p": [-5, -20, 5], "r": 23, "h": 54, "tag": "stone" },
     { "id": "S_floor", "name": "Shaft floor (far below)", "type": "box", "p": [-5, -20.5, 5], "s": [46, 1, 46], "tag": "stone" },
-    { "id": "S_start", "name": "Start deck (CP1)", "type": "box", "p": [0, 11.5, 3.35], "s": [3, 1, 9.7], "tag": "stone" },
-    { "id": "S_turbine", "name": "Turbine housing (wall-run wall, exposed corner at its end)", "type": "box", "p": [0.95, 12.5, 12.5], "s": [1, 7, 7.4], "tag": "stone" },
+    { "id": "S_start", "name": "Start deck (CP1)", "type": "box", "p": [-1.72, 11.5, 4.94], "s": [3, 1, 9.7], "tag": "stone" },
+    { "id": "S_turbine", "name": "Turbine housing (face 1 west, 90 deg outside corner, face 2 north)", "type": "box", "p": [0.08, 12.5, 13.84], "s": [2.7, 7, 6.9], "tag": "stone" },
     { "id": "S_ledgeA", "name": "Corner landing ledge (CP2)", "type": "box", "p": [4.46, 9.5, 18.2], "s": [4.92, 1, 4], "tag": "stone" },
-    { "id": "S_scramble", "name": "Scramble wall (3.4 m)", "type": "box", "p": [7.22, 11.7, 18.2], "s": [0.6, 3.4, 4], "tag": "stone" },
+    { "id": "S_scramble", "name": "Scramble wall (5.5 m, not mantle-able)", "type": "box", "p": [7.22, 12.75, 18.2], "s": [0.6, 5.5, 4], "tag": "stone" },
     { "id": "S_back", "name": "Back-jump deck (4.5 x 4 m)", "type": "box", "p": [0.32, 16.8, 17.74], "s": [4.5, 1, 4], "tag": "stone" },
     { "id": "S_land", "name": "Hard-landing deck (CP3)", "type": "box", "p": [-12.5, 8.3, 18.05], "s": [13, 1, 4.9], "tag": "stone" },
     { "id": "S_chute", "name": "Chute (16 m, 6 m drop)", "type": "box", "p": [-16.74, 5.476, 8.325], "s": [3, 0.6, 16.4], "pitch": -22.02, "tag": "stone" },
@@ -27,14 +27,15 @@
     { "id": "S_cable", "name": "Vertical cable (8 m)", "type": "pipe", "a": [-12.54, 2.0, -9.05], "b": [-12.54, 10.0, -9.05], "r": 0.35, "tag": "pipe" },
     { "id": "S_top", "name": "Top ledge", "type": "box", "p": [-10.05, 10.75, -9], "s": [5.1, 1.5, 5], "tag": "stone" },
     { "id": "S_hatch", "name": "B003 hatch (far above)", "type": "box", "p": [-9, 33.5, -9], "s": [4, 0.6, 4], "tag": "glass" },
-    { "id": "S_pipeShear", "name": "Sheared pipe (brittle fixture)", "type": "pipe", "a": [1.6, 14.5, 9.5], "b": [1.6, 14.5, 13.2], "r": 0.25, "tag": "decor" },
-    { "id": "S_flake", "name": "Flaking housing panel", "type": "box", "p": [1.0, 15.6, 14.8], "s": [1.1, 0.8, 1.6], "yaw": 12, "tag": "decor" }
+    { "id": "S_pipeShear", "name": "Sheared pipe (brittle fixture)", "type": "pipe", "a": [1.68, 14.5, 11.09], "b": [1.68, 14.5, 14.79], "r": 0.25, "tag": "decor" },
+    { "id": "S_flake", "name": "Flaking housing panel", "type": "box", "p": [-0.72, 15.6, 16.39], "s": [1.1, 0.8, 1.6], "yaw": 12, "tag": "decor" }
   ],
   "sentence": [
     { "beat": "B002.1", "verb": "SPRINT", "dist": 8, "checkpoint": "CP1" },
     { "verb": "JUMP", "gap": 1.0 },
-    { "verb": "WALLRUN", "wall": "L", "dur": 0.75, "wallId": "S_turbine", "cam": { "rig": "track", "offset": [-3.5, 1.2, -3.5], "blend": 0.5 } },
-    { "verb": "CORNER", "dir": "L90", "r": 1.5, "allow": ["S_turbine"], "cam": { "rig": "track", "offset": [-2.5, 4, 1], "blend": 0.3 } },
+    { "verb": "WALLRUN", "wall": "L", "dist": 6.7, "wallId": "S_turbine", "cam": { "rig": "track", "offset": [-3.5, 1.2, -3.5], "blend": 0.5 } },
+    { "verb": "CORNER", "dir": "L90", "wall": "L", "wallId": "S_turbine", "cam": { "rig": "track", "offset": [-2.5, 4, 1], "blend": 0.3 } },
+    { "verb": "WALLRUN", "wall": "L", "dist": 2.5, "wallId": "S_turbine" },
     { "verb": "DROP", "land": "S_ledgeA" },
     { "beat": "B002.2", "verb": "RUN", "dist": 2.5, "checkpoint": "CP2", "cam": { "rig": "follow", "blend": 0.6 } },
     { "verb": "SCRAMBLE", "wallId": "S_scramble" },
@@ -42,7 +43,7 @@
     { "verb": "MANTLE", "ledge": "S_back", "cam": { "rig": "follow", "blend": 0.8 } },
     { "verb": "SPRINT", "dist": 4 },
     { "beat": "B002.3", "verb": "DROP", "land": "S_land" },
-    { "verb": "WAIT", "dur": 0.5, "checkpoint": "CP3", "note": "hard-land recovery: provisional, not measured" },
+    { "verb": "RECOVER", "checkpoint": "CP3", "note": "hard-land recovery: land.hardRecovery in calibration.json (provisional)" },
     { "verb": "RUN", "dir": "R90", "dist": 2 },
     { "verb": "CHUTE", "len": 16, "drop": 6, "allow": ["S_chute", "S_land"] },
     { "verb": "JUMP", "land": "S_pad" },

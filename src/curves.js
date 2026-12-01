@@ -55,20 +55,33 @@ function runCurve(s, a, C, vt) {
 }
 
 // Horizontal wallrun (03A/03B model): speed(t)=v0(1-k(t/T)^p); gravity ramps g0->g1 over T; fall capped.
+// The clock keeps running across faces: a WALLRUN or wall CORNER right after a wallrun resumes at s.wr.
+// A wall CORNER (CORNER with `wall`) wraps an outside corner on an arc of radius r (default: body clearance).
 export function wallrunCurve(s, a, C) {
-  const W = C.wallrun, T = W.limit, k = W.decayK, pw = W.decayP, v0 = s.speed, h = turn(s.h, parseTurn(a.dir));
-  const dur = a.dur ?? T;
-  const x = t => v0 * (t - k * T * Math.pow(t / T, pw + 1) / (pw + 1));
+  const W = C.wallrun, T = W.limit, k = W.decayK, pw = W.decayP, c0 = s.wr ?? 0;
+  const v0 = s.wr != null ? s.v0 : s.speed, side = a.wall === 'L' ? -1 : 1;
+  const X = t => v0 * (t - k * T * Math.pow(t / T, pw + 1) / (pw + 1));
   const speed = t => v0 * (1 - k * Math.pow(t / T, pw));
   const dg = W.gravityEnd - W.gravityStart;
   const vyRaw = t => W.gravityStart * t + dg * t * t / (2 * T);
   const dropRaw = t => W.gravityStart * t * t / 2 + dg * t * t * t / (6 * T);
   const tc = solveTime(vyRaw, W.maxFall, 100);    // when the fall speed reaches the cap
-  const drop = t => t <= tc ? dropRaw(t) : dropRaw(tc) + W.maxFall * (t - tc);
-  const side = a.wall === 'L' ? -1 : 1;
-  const info = { v0, exitSpeed: speed(dur), distance: x(dur), drop: drop(dur) };
-  return { dur, info, at: τ => ({ p: at3(s.p, h, x(τ), -drop(τ)), yaw: yawOf(h), pose: 'wallrun', lean: side, phase: x(τ) }),
-    end: { p: at3(s.p, h, x(dur), -drop(dur)), h, speed: speed(dur), vy: -Math.min(vyRaw(dur), W.maxFall) } };
+  const D = t => t <= tc ? dropRaw(t) : dropRaw(tc) + W.maxFall * (t - tc);
+  const x = t => X(c0 + t) - X(c0), drop = t => D(c0 + t) - D(c0);
+  const ang = a.verb === 'CORNER' ? parseTurn(a.dir || 'L90') : 0, r = a.r ?? C.body.radius + 0.1;
+  const len = ang ? Math.abs(ang) * r : a.dist;
+  const dur = a.dur ?? (len != null ? solveTime(x, len, T) : T - c0);
+  // Horizontal place after distance d: straight along h, or on the arc around the corner edge.
+  const h0 = turn(s.h, ang ? 0 : parseTurn(a.dir)), sgn = Math.sign(ang);
+  const rt = [-h0[1] * sgn * r, h0[0] * sgn * r], ctr = [s.p[0] + rt[0], s.p[2] + rt[1]];
+  const place = d => {
+    if (!ang) return { xz: [s.p[0] + h0[0] * d, s.p[2] + h0[1] * d], h: h0 };
+    const th = sgn * d / r, o = turn([-rt[0], -rt[1]], th);
+    return { xz: [ctr[0] + o[0], ctr[1] + o[1]], h: turn(h0, th) };
+  };
+  const at = τ => { const q = place(x(τ)); return { p: [q.xz[0], s.p[1] - drop(τ), q.xz[1]], yaw: yawOf(q.h), pose: 'wallrun', lean: side, phase: x(τ) }; };
+  const info = { v0, clock: c0 + dur, exitSpeed: speed(c0 + dur), distance: x(dur), drop: drop(dur), wallrun: true };
+  return { dur, info, at, end: { p: at(dur).p, h: ang ? turn(h0, ang) : h0, speed: speed(c0 + dur), vy: -Math.min(vyRaw(c0 + dur), W.maxFall), wr: c0 + dur, v0 } };
 }
 
 // Airborne turn around an exposed corner: quarter circle of radius r, ballistic in y.
@@ -125,7 +138,7 @@ function rotateCurve(s, a, C) {
   return { dur, at, end: { p: at(dur).p, h: turn(s.h, ang), speed: 0, vy: 0 } };
 }
 
-const standCurve = (s, dur, pose = 'stand') => ({ dur, at: () => ({ p: s.p, yaw: yawOf(s.h), pose }), end: { ...s, speed: 0, vy: 0 } });
+const standCurve = (s, dur, pose = 'stand') => ({ dur, at: () => ({ p: s.p, yaw: yawOf(s.h), pose }), end: { ...s, speed: 0, vy: 0, wr: undefined } });
 
 // verb -> (state, action, numbers, ctx). ctx.landY(action, state) resolves `land` to a height.
 export const VERBS = {
@@ -139,7 +152,7 @@ export const VERBS = {
   },
   DROP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir)), s.speed, Math.min(0, s.vy), C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
   WALLRUN: wallrunCurve,
-  CORNER: cornerCurve,
+  CORNER: (s, a, C) => a.wall ? wallrunCurve(s, a, C) : cornerCurve(s, a, C),
   WALLJUMP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.walljump.out, C.walljump.up, C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
   SCRAMBLE: (s, a, C) => { const g = C.air.gravity, v = C.scramble.up; return riseCurve(s, v, g, a.dur ?? v / g, 'scramble'); },
   MANTLE: (s, a, C, ctx) => mantleCurve(s, a, C, ctx.landY(a, s)),
@@ -152,6 +165,7 @@ export const VERBS = {
   DISMOUNT: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.pipe.releaseOut, C.pipe.releaseUp, C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
   TRANSFER: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.pipe.releaseOut, C.pipe.releaseUp, C.air.gravity, { gap: a.gap }),
   WAIT: (s, a) => standCurve(s, a.dur ?? 1),
+  RECOVER: (s, a, C) => standCurve(s, C.land.hardRecovery, 'recover'),  // hard-landing recovery
   EQUIP: (s, a) => standCurve(s, a.dur ?? 1.2, 'equip'),
 };
 VERBS.ZIGZAG = VERBS.WALLJUMP;
