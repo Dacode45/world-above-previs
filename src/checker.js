@@ -1,6 +1,7 @@
 // Rule checker: tests every segment of the perfect run against the calibrated limits. No play needed.
-// Each finding: {sev: 'error'|'warning', rule, section, beat, seg, verb, t, geo, msg}.
-import { supportAt, capsuleHit, sdist, byId, topOf, occluders } from './geom.js';
+// Each finding: {sev: 'error'|'warning'|'info', rule, section, beat, seg, verb, t, geo, msg}. 'info' reports a margin; it never fails.
+import { supportAt, capsuleHit, sdist, byId, topOf, occluders, solid } from './geom.js';
+import { sample, segmentAt } from './timeline.js';
 import { camera } from './camera.js';
 import { add, sub, dot, norm, cross, quatForward, deg } from './math.js';
 
@@ -108,21 +109,72 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
 
     // Camera sees the landing at takeoff or during the first half of the flight.
     if (seg.air && a.gap == null) {
-      const land = add(seg.end.p, [0, 0.3, 0]); let seen = false, why = 'outside the view';
-      for (const u of [0, 0.25, 0.5]) {
-        const c = camera(tl, seg.t0 + seg.dur * u), d = sub(land, c.pos), f = quatForward(c.quat);
-        const vHalf = c.fov / 2 * deg, hHalf = Math.atan(Math.tan(vHalf) * aspect), dn = norm(d);
-        const right = norm([-f[2], 0, f[0]]), up = cross(right, f), z = dot(dn, f);
-        const inView = z > 0 && Math.abs(Math.atan2(dot(dn, right), z)) < hHalf && Math.abs(Math.atan2(dot(dn, up), z)) < vHalf;
-        if (!inView) continue;
-        const blockers = occluders(tl.geomAt(seg.t0 + seg.dur * u), c.pos, land);
-        if (!blockers.length) { seen = true; break; }
-        why = `blocked by ${blockers.join(', ')}`;
-      }
-      if (!seen) add_('warning', 'camera', seg, seg.t0, null, `camera cannot see the landing (${why})`);
+      let why = 'outside the view';
+      for (const u of [0, 0.25, 0.5]) { why = sees(tl, seg.t0 + seg.dur * u, add(seg.end.p, [0, 0.3, 0]), aspect); if (!why) break; }
+      if (why) add_('warning', 'camera', seg, seg.t0, null, `camera cannot see the landing (${why})`);
     }
   }
+
+  // Sightlines: a point the player must see at the start of a step (an exit, a lit gap).
+  for (const v of tl.level.sightlines || []) {
+    const seg = S[v.step], why = sees(tl, seg.t0, v.p, aspect);
+    if (why) add_('warning', 'sightline', seg, seg.t0, v.geo, `${v.id} is not visible from the camera (${why})`);
+  }
+
+  for (const h of tl.hazards || []) hazardRules(tl, h, add_);
   return out.sort((x, y) => x.t - y.t);
+}
+
+// null when the camera at time t sees the point (in view and not blocked), else the reason.
+function sees(tl, t, p, aspect) {
+  const c = camera(tl, t), f = quatForward(c.quat), dn = norm(sub(p, c.pos));
+  const vHalf = c.fov / 2 * deg, hHalf = Math.atan(Math.tan(vHalf) * aspect);
+  const right = norm([-f[2], 0, f[0]]), up = cross(right, f), z = dot(dn, f);
+  if (!(z > 0 && Math.abs(Math.atan2(dot(dn, right), z)) < hHalf && Math.abs(Math.atan2(dot(dn, up), z)) < vHalf)) return 'outside the view';
+  const blockers = occluders(tl.geomAt(t), c.pos, p);
+  return blockers.length ? `blocked by ${blockers.join(', ')}` : null;
+}
+
+// Smallest gap between a box moved down by `drop` and the body capsule with its feet at p.
+function boxToBody(g, drop, p, C) {
+  const moved = { ...g, p: [g.p[0], g.p[1] - drop, g.p[2]] }, r = C.body.radius;
+  let d = Infinity;
+  for (let k = 0; k <= 4; k++) d = Math.min(d, sdist(moved, [p[0], p[1] + r + (C.body.height - 2 * r) * k / 4, p[2]]) - r);
+  return d;
+}
+
+// Falling hazard fairness (design B003): clear the perfect run by rules.hazardClear, still clear a player
+// rules.hazardLag s slower, fall through the floor (never come to rest on the route), and keep the retry short.
+function hazardRules(tl, h, add_) {
+  const C = tl.C, R = C.rules, seg = tl.segments[h.seg], g = h.geo;
+  const floorY = Math.min(...tl.segments.map(s => Math.min(s.start.p[1], s.end.p[1]))) - 3;
+  const tGone = h.tFall + Math.sqrt(2 * Math.max(0, g.p[1] - floorY) / h.g);
+  // The slow player is `lag` s behind the perfect path from the trigger on: at time t it is where the perfect run was at t - lag.
+  const clearance = lag => {
+    let best = { d: Infinity, t: h.tFall };
+    for (let t = h.tFall; t <= tGone; t += 1 / 120) {
+      const d = boxToBody(g, h.drop(t), sample(tl, Math.max(h.tTrig, t - lag)).p, C);
+      if (d < best.d) best = { d, t };
+    }
+    return best;
+  };
+  const fast = clearance(0), slow = clearance(R.hazardLag), at = t => segmentAt(tl, t);
+  if (fast.d < R.hazardClear) add_('error', 'hazard', at(fast.t), fast.t, h.id, `${h.id} passes ${fast.d.toFixed(2)} m from the perfect run (needs ≥ ${R.hazardClear} m)`);
+  if (slow.d <= 0) add_('error', 'hazard', at(slow.t), slow.t, h.id, `${h.id} hits a player ${R.hazardLag} s slower than the perfect run`);
+  add_('info', 'hazard', seg, h.tTrig, h.id, `${h.id}: trigger at t=${h.tTrig.toFixed(2)} s, falls at ${h.tFall.toFixed(2)} s. Clearance: ${fast.d.toFixed(2)} m at perfect pace, ${slow.d.toFixed(2)} m at +${R.hazardLag} s`);
+  // Sweep the bottom face down: the first solid it meets must be one it breaks through.
+  const hx = g.s[0] / 2, hz = g.s[2] / 2, a = -(g.yaw || 0) * Math.PI / 180, through = h.through || [];
+  const pts = [];
+  for (const u of [-1, -0.5, 0, 0.5, 1]) for (const w of [-1, -0.5, 0, 0.5, 1]) {
+    const x = u * hx * 0.98, z = w * hz * 0.98; pts.push([g.p[0] + x * Math.cos(a) + z * Math.sin(a), g.p[1] - g.s[1] / 2, g.p[2] - x * Math.sin(a) + z * Math.cos(a)]);
+  }
+  const hits = new Set();
+  for (let y = 0.05; y <= g.p[1] - floorY; y += 0.05) for (const p of pts) for (const o of tl.geometry)
+    if (o !== g && solid(o) && !through.includes(o.id) && sdist(o, [p[0], p[1] - y, p[2]]) < -0.01) hits.add(o.id);
+  for (const id of hits) add_('error', 'hazard', seg, h.tFall, id, `${h.id} would hit ${id} on its fall and could block the route (list it in "through" only if the plate breaks through it)`);
+  // Retry cost: from the respawn checkpoint to the moment the plate falls.
+  const cp = tl.checkpoints.find(c => c.id === h.respawn);
+  if (cp && h.maxRetry != null && h.tFall - cp.t > h.maxRetry) add_('warning', 'hazard', seg, h.tFall, h.id, `a death to ${h.id} costs ${(h.tFall - cp.t).toFixed(1)} s from ${cp.id} (limit ${h.maxRetry} s)`);
 }
 
 export const summary = report => ({ errors: report.filter(r => r.sev === 'error').length, warnings: report.filter(r => r.sev === 'warning').length });

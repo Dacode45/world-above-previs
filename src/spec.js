@@ -37,6 +37,17 @@ export function specMarkdown(tl, report) {
   }
   if (tl.breaks.length) { out.push('', 'Scripted breaks:'); for (const b of tl.breaks) out.push(`- \`${b.id}\` falls away at t = ${f(b.t)} s (step ${b.seg}).`); }
 
+  if (tl.hazards.length) {
+    out.push('', '## Hazards', '', 'Falling box: fires once per life when the body centre enters the trigger volume, waits the delay, then falls freely. Kills on contact. Resets on respawn.', '');
+    row(['ID', 'Trigger volume', 'Trigger (s)', 'Delay (s)', 'Falls at (s)', 'Gravity (m/s²)', 'Breaks through', 'Respawn', 'Clearance (checker)', 'Notes']); row(Array(10).fill('---'));
+    for (const h of tl.hazards) {
+      const trig = tl.geometry.find(g => g.id === h.trigger), clear = report.find(r => r.rule === 'hazard' && r.sev === 'info' && r.geo === h.id);
+      row([h.id, `\`${h.trigger}\` ${P(trig.p)}, size ${P(trig.s)}`, f(h.tTrig), f(h.delay), f(h.tFall), f(h.g), (h.through || []).join(', '), h.respawn || '',
+        clear ? clear.msg.replace(/^.*Clearance: /, '') : '', h.note || '']);
+    }
+  }
+  if (L.sightlines?.length) { out.push('', 'Sightlines (the camera must show these):'); for (const v of L.sightlines) out.push(`- ${v.id} at ${P(v.p)}, from the start of step ${v.step}.`); }
+
   out.push('', '## Route (the perfect run)', '');
   row(['#', 'Beat', 'Verb', 'Dir', 'Start (s)', 'Time (s)', 'From', 'To', 'Speed in → out (m/s)', 'Notes']); row(Array(10).fill('---'));
   for (const s of tl.segments) {
@@ -46,9 +57,9 @@ export function specMarkdown(tl, report) {
   }
 
   out.push('', '## Mechanics used (from calibration.json)', '');
-  const used = new Set(tl.segments.map(s => s.verb));
+  const used = new Set(tl.segments.map(s => s.verb)); if (tl.hazards.length) used.add('HAZARD');
   const groups = { run: ['RUN', 'SPRINT', 'WALK', 'PIPE'], air: ['JUMP', 'DROP', 'WALLJUMP', 'ZIGZAG', 'CORNER', 'DISMOUNT', 'TRANSFER'], wallrun: ['WALLRUN'], walljump: ['WALLJUMP', 'ZIGZAG'],
-    scramble: ['SCRAMBLE'], mantle: ['MANTLE'], slide: ['SLIDE'], chute: ['CHUTE'], land: ['RECOVER'], pipe: ['CLIMB', 'ROTATE', 'DISMOUNT', 'TRANSFER'] };
+    scramble: ['SCRAMBLE'], mantle: ['MANTLE'], slide: ['SLIDE'], chute: ['CHUTE'], land: ['RECOVER'], hazard: ['HAZARD'], pipe: ['CLIMB', 'ROTATE', 'DISMOUNT', 'TRANSFER'] };
   row(['Value', 'Number', 'Status', 'Source']); row(['---', '---', '---', '---']);
   for (const [grp, verbs] of Object.entries(groups)) if (verbs.some(v => used.has(v)))
     for (const [k, v] of Object.entries(C[grp])) if (!k.startsWith('expect')) row([`${grp}.${k}`, `${v.value} ${v.unit}`, v.status, v.src]);
@@ -66,6 +77,7 @@ export function specMarkdown(tl, report) {
   out.push('', '## Dialogue triggers', '', `Lines: ${L.dialogueStatus || 'see the director'}.`, '');
   row(['Time (s)', 'Beat', 'Player position', 'Line', 'Trigger volume']); row(Array(5).fill('---'));
   for (const d of tl.dialogue) row([f(d.t), d.beat || '', P(sample(tl, d.t).p), d.text, pathBox(tl, d.t, d.t + 0.3, 2)]);
+  if (tl.dialogue.length) out.push('', 'Lines never replay on respawn. One blip per speaker.');
 
   out.push('', '## Checker findings', '');
   if (!report.length) out.push('None.');

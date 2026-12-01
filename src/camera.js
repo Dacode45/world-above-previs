@@ -78,7 +78,12 @@ function rig(tl, t, k) {
     for (let j = g0 - W; j <= g0 + W; j++) L = Math.min(L, rawLen(tl, k, j) + Math.abs(t - j * GRID) * PULL_RATE);
     pos = add(r.target, scale(r.off, L));
   }
-  return { pos, target: r.look, fov: r.fov, quat: lookQuat(pos, r.look), rig: c.rig };
+  let look = r.look;
+  if (c.tilt) { // pitch the view up by `tilt` degrees about the camera position (hazard look-up)
+    const d = sub(look, pos), hl = Math.hypot(d[0], d[2]) || 1e-6, L = Math.hypot(hl, d[1]), a = Math.atan2(d[1], hl) + c.tilt * deg;
+    look = add(pos, [d[0] / hl * Math.cos(a) * L, Math.sin(a) * L, d[2] / hl * Math.cos(a) * L]);
+  }
+  return { pos, target: look, fov: r.fov, quat: lookQuat(pos, look), rig: c.tilt ? `${c.rig}+tilt` : c.rig };
 }
 
 export function camIndex(tl, t) { let k = 0; for (let i = 0; i < tl.cams.length; i++) if (tl.cams[i].t <= t) k = i; return k; }

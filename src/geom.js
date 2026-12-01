@@ -2,7 +2,8 @@
 // Types: box {p:center, s:size, yaw?, pitch? (deg)}, shell {p:base center, r, h, thick?} (open cylinder wall), pipe {a, b, r}.
 import { sub, add, dot, len, scale, clamp, deg } from './math.js';
 
-const solid = g => g.tag !== 'distant' && g.tag !== 'decor' && g.tag !== 'trigger';
+// Not solid for the player: far scenery, decoration, trigger volumes, lights, and moving hazards (the checker tests those apart).
+export const solid = g => !['distant', 'decor', 'trigger', 'lamp', 'hazard'].includes(g.tag);
 
 function toLocal(g, pt) {
   let [x, y, z] = sub(pt, g.p);

@@ -4,10 +4,13 @@ import { sample } from './timeline.js';
 import { camera, fades } from './camera.js';
 import { deg } from './math.js';
 
-const PALETTE = { sky: 0xdfe7ec, fog: 0xe4eaee, stone: 0xedebe5, glass: 0xc9dde8, pipe: 0xb3ada2, collapse: 0xe2d6c2, decor: 0x97a3a6, distant: 0xf2f2ee, runner: 0xd4553a, drone: 0x56c7d6 };
+const PALETTE = { sky: 0xdfe7ec, fog: 0xe4eaee, stone: 0xedebe5, glass: 0xc9dde8, pipe: 0xb3ada2, collapse: 0xe2d6c2, decor: 0x97a3a6, distant: 0xf2f2ee, dark: 0x5a6064, grate: 0x8f989c, hazard: 0x7c726a, lamp: 0xffd08a, runner: 0xd4553a, drone: 0x56c7d6 };
 
 function material(tag) {
   if (tag === 'glass') return new THREE.MeshStandardMaterial({ color: PALETTE.glass, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.38 });
+  if (tag === 'lamp') return new THREE.MeshBasicMaterial({ color: PALETTE.lamp });
+  if (tag === 'trigger') return new THREE.MeshBasicMaterial({ color: 0x56c7d6, wireframe: true, transparent: true, opacity: 0.35 });
+  if (tag === 'grate') return new THREE.MeshStandardMaterial({ color: PALETTE.grate, roughness: 0.6, metalness: 0.3, transparent: true, opacity: 0.7 });
   const color = PALETTE[tag] ?? PALETTE.stone;
   return new THREE.MeshStandardMaterial({ color, roughness: tag === 'pipe' ? 0.45 : 0.88, metalness: tag === 'pipe' ? 0.35 : 0 });
 }
@@ -29,7 +32,7 @@ function meshFor(g) {
     if (g.type === 'shell') m.position.set(g.p[0], g.p[1] + g.h / 2, g.p[2]);
     else { m.position.set(...g.p); m.rotation.order = 'YXZ'; m.rotation.set((g.pitch || 0) * deg, (g.yaw || 0) * deg, 0); }
   }
-  m.castShadow = g.tag !== 'distant'; m.receiveShadow = true; m.userData = { id: g.id, base: m.position.clone(), opacity: m.material.opacity };
+  m.castShadow = !['distant', 'lamp', 'trigger'].includes(g.tag); m.receiveShadow = true; m.userData = { id: g.id, base: m.position.clone(), opacity: m.material.opacity };
   if (g.type === 'shell') { // a stone rim marks the top edge
     const rim = new THREE.Mesh(new THREE.TorusGeometry(g.r, 0.35, 8, 72), material('stone'));
     rim.rotation.x = Math.PI / 2; rim.position.y = g.h / 2; m.add(rim);
@@ -131,6 +134,12 @@ export function createView(canvas) {
     for (const b of tl.breaks) {
       const m = meshes.get(b.id); if (!m) continue; const u = t - b.t;
       m.visible = u < 1.5; m.position.copy(m.userData.base); if (u > 0) { m.position.y -= 4.9 * u * u; m.rotation.z = 0.25 * u; } else m.rotation.z = 0;
+    }
+    // Falling hazards: drop(t) from the timeline; gone once well below where they started.
+    for (const h of tl.hazards) {
+      const m = meshes.get(h.id); if (!m) continue; const d = h.drop(t);
+      m.position.copy(m.userData.base); m.position.y -= d; m.visible = d < 25;
+      if (t >= h.tTrig) m.position.y -= 0.1; // the hinge pops and drops 10 cm at the trigger
     }
     // Occluder fade (only in the player camera).
     const f = overview ? new Map() : fades(tl, t);

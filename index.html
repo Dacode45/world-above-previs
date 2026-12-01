@@ -31,13 +31,13 @@
   #head { position: absolute; top: 12px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; background: var(--ink); pointer-events: none; }
   .beat { position: absolute; top: 0; height: 56px; border-left: 1px solid #8a969c; padding-left: 3px; font-size: 11px; color: #5b666c; pointer-events: none; white-space: nowrap; }
   .mark { position: absolute; top: 38px; width: 26px; height: 18px; margin-left: -13px; border-radius: 9px; border: 2px solid #fff; }
-  .mark.error { background: var(--err); } .mark.warning { background: var(--warn); }
+  .mark.error { background: var(--err); } .mark.warning { background: var(--warn); } .mark.info { background: var(--accent); }
   #sub { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); max-width: min(80vw, 760px); padding: 8px 16px; border-radius: 8px; background: rgba(20, 24, 27, 0.72); color: #fff; font-size: 20px; text-align: center; display: none; }
   #sub b { color: #9fe0ea; font-weight: 600; }
   #panel { position: fixed; right: 12px; top: 84px; max-height: calc(100% - 270px); width: min(420px, 46vw); overflow: auto; padding: 12px; border-radius: 14px; background: var(--pale); backdrop-filter: blur(8px); display: none; }
   #panel h3 { margin: 4px 0 10px; }
   .finding { padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; background: #fff; border-left: 6px solid var(--warn); min-height: 52px; }
-  .finding.error { border-left-color: var(--err); }
+  .finding.error { border-left-color: var(--err); } .finding.info { border-left-color: var(--accent); }
   .finding small { color: #5b666c; display: block; margin-bottom: 2px; }
   #hudbox { position: fixed; left: 12px; top: 84px; padding: 8px 10px; border-radius: 10px; background: var(--pale); }
 </style>

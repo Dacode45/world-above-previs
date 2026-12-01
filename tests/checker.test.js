@@ -42,3 +42,18 @@ test('a wall corner keeps the wallrun clock running across faces', () => {
   assert.ok(Math.abs(c.end.h[0] - 1) < 1e-9, 'L90 from +z heads +x');
   assert.ok(check(compile(lv(20), cal)).some(x => x.rule === 'wallrun' && x.msg.includes('clock')));
 });
+test('a falling hazard: hits a player under it, clears one far away, and must fall through the floor', () => {
+  const lv = (x, through) => ({ id: 'x', start: { p: [0, 0, 0] },
+    geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [30, 1, 30] },
+      { id: 'T', type: 'box', p: [0, 0.9, 0], s: [2, 2, 2], tag: 'trigger' },
+      { id: 'P', type: 'box', p: [x, 6, 0], s: [2, 0.3, 2], tag: 'hazard' }],
+    hazards: [{ id: 'P', trigger: 'T', through }], sentence: [{ beat: 'T', verb: 'WAIT', dur: 3 }] });
+  const hit = check(compile(lv(0, []), cal)), far = check(compile(lv(10, ['F']), cal));
+  assert.ok(hit.some(r => r.rule === 'hazard' && r.sev === 'error' && r.msg.includes('perfect run')), JSON.stringify(hit));
+  assert.ok(hit.some(r => r.rule === 'hazard' && r.sev === 'error' && r.msg.includes('slower')));
+  assert.ok(hit.some(r => r.rule === 'hazard' && r.geo === 'F' && r.msg.includes('would hit F')));
+  assert.deepEqual(far.filter(r => r.sev !== 'info'), []);
+  assert.ok(far.some(r => r.sev === 'info' && r.msg.includes('Clearance')));
+  const tl = compile(lv(0, []), cal), h = tl.hazards[0];
+  assert.equal(h.drop(h.tFall), 0); assert.ok(Math.abs(h.drop(h.tFall + 1) - cal.hazard.gravity.value / 2) < 1e-9);
+});

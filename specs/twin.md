@@ -168,6 +168,8 @@ Lines: placeholder lines written for the previs, not approved story.
 | 22.83 | B006 | (31.02, 33.00, -11.70) | Handler: Hey. Talk to me. | center (31.32, 33.74, -11.70), size (4.60, 6.12, 4.00) |
 | 29.40 | B007 | (48.46, 16.00, -16.70) | Handler: Old-line clamps. Put them on. | center (48.46, 16.90, -17.16), size (4.00, 5.80, 4.91) |
 
+Lines never replay on respawn. One blip per speaker.
+
 ## Checker findings
 
 | Severity | Rule | Beat | Step | Verb | Time (s) | Geometry | Finding |

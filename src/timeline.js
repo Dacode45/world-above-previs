@@ -1,7 +1,7 @@
 // Compile a traversal sentence into a chain of curves joined at contact points, and sample it.
 // sample(tl, t) is a pure function of t: same t, same result, in any seek order.
 import { VERBS, numbers } from './curves.js';
-import { topOf, byId } from './geom.js';
+import { topOf, byId, sdist } from './geom.js';
 import { deg, headingOf, angleLerp, smooth, clamp, sub, scale } from './math.js';
 
 const YAW_BLEND = 0.2; // s, pose turn between segments
@@ -37,7 +37,32 @@ export function compile(level, cal) {
   // Geometry that still stands at time t (a "breaks" step removes its floor from that moment).
   const after = breaks.map((b, k) => geometry.filter(g => !breaks.slice(0, k + 1).some(x => x.id === g.id)));
   const geomAt = tt => { let k = -1; breaks.forEach((b, j) => { if (b.t <= tt) k = j; }); return k < 0 ? geometry : after[k]; };
-  return { level, C, cal, geometry, geomAt, segments, cams, dialogue, checkpoints, beats, breaks, total: t };
+  const tl = { level, C, cal, geometry, geomAt, segments, cams, dialogue, checkpoints, beats, breaks, total: t };
+  tl.hazards = (level.hazards || []).map(h => hazard(tl, h));
+  cams.sort((a, b) => a.t - b.t); dialogue.sort((a, b) => a.t - b.t);
+  return tl;
+}
+
+// A falling hazard: fires once when the body centre first enters the trigger volume, waits `delay`, then falls freely.
+// drop(t) is how far it has fallen at time t. Its camera tilt and its line are added to the timeline here.
+function hazard(tl, h) {
+  const C = tl.C, trig = byId(tl.geometry, h.trigger), geo = byId(tl.geometry, h.id);
+  if (!trig || !geo) throw new Error(`hazard ${h.id}: no geometry "${trig ? h.id : h.trigger}"`);
+  const inside = t => sdist(trig, sample(tl, t).p.map((v, i) => v + (i === 1 ? C.body.height / 2 : 0))) <= 0;
+  let a = 0; while (a <= tl.total && !inside(a)) a += 1 / 120;
+  if (a > tl.total) throw new Error(`hazard ${h.id}: the run never enters trigger "${h.trigger}"`);
+  let lo = Math.max(0, a - 1 / 120), hi = a;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (inside(m)) hi = m; else lo = m; }
+  const tTrig = hi, delay = h.delay ?? C.hazard.delay, g = h.gravity ?? C.hazard.gravity, tFall = tTrig + delay;
+  const seg = segmentAt(tl, tTrig);
+  if (h.cam) { // tilt the active rig for `hold` s, then release back to it
+    const k = tl.cams.reduce((k, c, i) => (c.t <= tTrig ? i : k), 0), base = tl.cams[k], tEnd = tTrig + (h.cam.hold ?? 0.4);
+    tl.cams.push({ ...base, t: tTrig, seg: seg.i, tilt: h.cam.tilt, blend: h.cam.blend ?? 0.15, hazard: h.id });
+    // Release back to the same rig, unless the next authored camera starts first and takes over.
+    if (!tl.cams.some(c => c.t > tTrig && c.t <= tEnd)) tl.cams.push({ ...base, t: tEnd, seg: seg.i, blend: h.cam.release ?? 0.3 });
+  }
+  if (h.say) for (const l of [].concat(h.say)) tl.dialogue.push({ t: tTrig + (l.delay || 0), dur: l.dur ?? 3.5, text: l.text, seg: seg.i, beat: seg.beat });
+  return { ...h, geo, tTrig, tFall, delay, g, seg: seg.i, beat: seg.beat, drop: t => (t < tFall ? 0 : g * (t - tFall) ** 2 / 2) };
 }
 
 export function segmentAt(tl, t) {

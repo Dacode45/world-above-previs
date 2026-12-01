@@ -60,6 +60,10 @@
   "land": {
     "hardRecovery":{"value": 0.5,  "unit": "s",   "status": "provisional","src": "director B002 rev 2: keep 0.5 s, not measured" }
   },
+  "hazard": {
+    "delay":      { "value": 0.6,  "unit": "s",   "status": "provisional","src": "design B003: the plate falls 0.6 s after the trigger (Studio setting, not measured)" },
+    "gravity":    { "value": 9.81, "unit": "m/s2","status": "provisional","src": "kinematic falling box, free fall assumed (Studio setting, not measured)" }
+  },
   "body": {
     "radius":     { "value": 0.35, "unit": "m",   "status": "provisional","src": "capsule, not measured" },
     "height":     { "value": 1.8,  "unit": "m",   "status": "provisional","src": "capsule, not measured" }
@@ -69,7 +73,9 @@
     "requiredTarget":{"value": 0.60, "unit": "x", "status": "provisional","src": "warn above this" },
     "optionalReach":{ "value": 0.85, "unit": "x", "status": "provisional","src": "handoff: optional ~85%" },
     "edgeWarn":   { "value": 0.5,  "unit": "m",   "status": "provisional","src": "landing closer than this to an edge warns" },
-    "penetration":{ "value": 0.05, "unit": "m",   "status": "provisional","src": "capsule overlap allowed before error" }
+    "penetration":{ "value": 0.05, "unit": "m",   "status": "provisional","src": "capsule overlap allowed before error" },
+    "hazardClear":{ "value": 1.5,  "unit": "m",   "status": "provisional","src": "design B003 fairness: a falling hazard clears the perfect run by this much" },
+    "hazardLag":  { "value": 0.5,  "unit": "s",   "status": "provisional","src": "design B003 fairness: a player this much slower than the perfect run must still clear" }
   },
   "camera": {
     "arm":        { "value": 5.0,  "unit": "m",   "status": "provisional","src": "handoff section 6" },
