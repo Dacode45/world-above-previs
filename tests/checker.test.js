@@ -57,3 +57,9 @@ test('a falling hazard: hits a player under it, clears one far away, and must fa
   const tl = compile(lv(0, []), cal), h = tl.hazards[0];
   assert.equal(h.drop(h.tFall), 0); assert.ok(Math.abs(h.drop(h.tFall + 1) - cal.hazard.gravity.value / 2) < 1e-9);
 });
+test('a pipe transfer over 70% of the measured 5.34 m fails; 3.0 m passes', () => {
+  const lv = gap => ({ id: 'x', start: { p: [0, 0, 0] }, geometry: [],
+    sentence: [{ beat: 'T', verb: 'ROTATE', dir: 'R90' }, { verb: 'TRANSFER', gap }] });
+  assert.ok(check(compile(lv(4.0), cal)).some(r => r.rule === 'reach' && r.sev === 'error' && r.msg.includes('transfer')));
+  assert.ok(!check(compile(lv(3.0), cal)).some(r => r.rule === 'reach'));
+});

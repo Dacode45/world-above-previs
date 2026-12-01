@@ -14,6 +14,13 @@ function material(tag) {
   const color = PALETTE[tag] ?? PALETTE.stone;
   return new THREE.MeshStandardMaterial({ color, roughness: tag === 'pipe' ? 0.45 : 0.88, metalness: tag === 'pipe' ? 0.35 : 0 });
 }
+// Far landmarks ignore the fog (the fog hides anything past ~200 m) and may set their own colour.
+function materialFor(g) {
+  const m = material(g.tag);
+  if (g.color) m.color.set(g.color);
+  if (g.tag === 'distant') m.fog = false;
+  return m;
+}
 
 function meshFor(g) {
   let geo, m;
@@ -27,7 +34,7 @@ function meshFor(g) {
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
   }
   if (!m) {
-    const mat = material(g.tag); if (g.type === 'shell') mat.side = THREE.DoubleSide;
+    const mat = materialFor(g); if (g.type === 'shell') mat.side = THREE.DoubleSide;
     m = new THREE.Mesh(geo, mat);
     if (g.type === 'shell') m.position.set(g.p[0], g.p[1] + g.h / 2, g.p[2]);
     else { m.position.set(...g.p); m.rotation.order = 'YXZ'; m.rotation.set((g.pitch || 0) * deg, (g.yaw || 0) * deg, 0); }

@@ -29,7 +29,7 @@ function buildScrub() {
   const pct = x => `${(100 * x / tl.total).toFixed(3)}%`;
   tl.beats.forEach((b, i) => { // a beat too close to the next one shows only a tick, so labels never overlap
     const e = document.createElement('div'), next = tl.beats[i + 1]; e.className = 'beat'; e.style.left = pct(b.t);
-    e.textContent = next && (next.t - b.t) / tl.total < 0.06 ? '' : `${b.id} ${b.name || ''}`; sc.append(e);
+    e.textContent = next && (next.t - b.t) / tl.total < 0.08 ? '' : `${b.id} ${b.name || ''}`; sc.append(e);
   });
   for (const r of report) {
     const e = document.createElement('div'); e.className = `mark ${r.sev}`; e.style.left = pct(r.t); e.title = r.msg;

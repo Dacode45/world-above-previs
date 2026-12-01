@@ -123,6 +123,7 @@ Scripted breaks:
 | pipe.releaseOut | 6.5 m/s | measured | configured 6.5 out |
 | pipe.releaseUp | 2.3 m/s | derived | configured 5.5, but measured transfer 5.5 m with -0.55 m height change needs 2.3 at gravity 7 |
 | pipe.grabReach | 1 m | measured | grabbed at 0.88-0.97 m gap, reach 1.0 |
+| pipe.transferReach | 5.34 m | measured | P02 pipe transfer 5.34 m, 5/5, stick released (03A: 0/2 with the stick held up) |
 | pipe.radius | 0.35 m | provisional | visual |
 
 ## Checkpoints

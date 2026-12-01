@@ -46,12 +46,12 @@
     { "id": "R1", "name": "Exit ledge R1 (CP3, exhale)", "type": "box", "p": [2.8, 21, -3.2], "s": [10.4, 1, 8], "tag": "stone" },
     { "id": "W2", "name": "Hatch wall W2", "type": "box", "p": [-6.8, 22.25, -4.87], "s": [7, 5.5, 0.5], "tag": "stone" },
     { "id": "D_hatch", "name": "Hatch deck (B003 end, B004 start)", "type": "box", "p": [-8.8, 24.4, -10.085], "s": [3.6, 1, 4.23], "tag": "stone" },
-    { "id": "H_roofN", "name": "Roof slab north of the hatch", "type": "box", "p": [-9.5, 28.6, -10.45], "s": [9, 0.6, 2.9], "tag": "stone" },
+    { "id": "H_roofN", "name": "Roof slab north of the hatch", "type": "box", "p": [-9.5, 28.6, -9.95], "s": [9, 0.6, 1.9], "tag": "stone" },
     { "id": "H_roofS", "name": "Roof slab south of the hatch (runs over the shaft rim)", "type": "box", "p": [-9.5, 28.6, -16.275], "s": [9, 0.6, 6.45], "tag": "stone" },
-    { "id": "H_roofW", "name": "Roof slab west of the hatch", "type": "box", "p": [-12.25, 28.6, -12.475], "s": [3.5, 0.6, 1.15], "tag": "stone" },
-    { "id": "H_roofE", "name": "Roof slab east of the hatch", "type": "box", "p": [-6.8, 28.6, -12.475], "s": [3.6, 0.6, 1.15], "tag": "stone" },
-    { "id": "H_lid", "name": "Hatch lid (closed)", "type": "box", "p": [-9.55, 28.55, -12.475], "s": [1.7, 0.3, 0.95], "tag": "decor" },
-    { "id": "L_seams", "name": "Daylight through the hatch seams", "type": "box", "p": [-9.55, 28.35, -12.475], "s": [1.9, 0.06, 1.15], "tag": "lamp" },
+    { "id": "H_roofW", "name": "Roof slab west of the hatch", "type": "box", "p": [-12.25, 28.6, -11.975], "s": [3.5, 0.6, 2.15], "tag": "stone" },
+    { "id": "H_roofE", "name": "Roof slab east of the hatch", "type": "box", "p": [-6.8, 28.6, -11.975], "s": [3.6, 0.6, 2.15], "tag": "stone" },
+    { "id": "H_lid", "name": "Hatch lid (closed)", "type": "box", "p": [-9.55, 28.55, -11.975], "s": [1.7, 0.3, 1.95], "tag": "decor" },
+    { "id": "L_seams", "name": "Daylight through the hatch seams", "type": "box", "p": [-9.55, 28.35, -11.975], "s": [1.9, 0.06, 2.15], "tag": "lamp" },
     { "id": "H_pipe", "name": "Hatch climb pipe (B004)", "type": "pipe", "a": [-9.56, 23, -13.1], "b": [-9.56, 27.9, -13.1], "r": 0.35, "tag": "pipe" }
   ],
   "hazards": [

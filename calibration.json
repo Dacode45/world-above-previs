@@ -55,6 +55,7 @@
     "releaseOut": { "value": 6.5,  "unit": "m/s", "status": "measured",   "src": "configured 6.5 out" },
     "releaseUp":  { "value": 2.3,  "unit": "m/s", "status": "derived",    "src": "configured 5.5, but measured transfer 5.5 m with -0.55 m height change needs 2.3 at gravity 7" },
     "grabReach":  { "value": 1.0,  "unit": "m",   "status": "measured",   "src": "grabbed at 0.88-0.97 m gap, reach 1.0" },
+    "transferReach":{"value": 5.34, "unit": "m",  "status": "measured",   "src": "P02 pipe transfer 5.34 m, 5/5, stick released (03A: 0/2 with the stick held up)" },
     "radius":     { "value": 0.35, "unit": "m",   "status": "provisional","src": "visual" }
   },
   "land": {

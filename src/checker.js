@@ -87,6 +87,10 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
 
     // Grabs and wall contacts at the end of a gap flight.
     if (seg.verb === 'TRANSFER') {
+      const ratio = a.gap / C.pipe.transferReach, limit = a.optional ? R.optionalReach : R.requiredReach;
+      const what = `transfer gap ${a.gap} m uses ${(ratio * 100).toFixed(0)}% of the measured ${C.pipe.transferReach} m`;
+      if (ratio > limit) add_('error', 'reach', seg, seg.t0, a.pipe, `${what} (limit ${(limit * 100).toFixed(0)}%)`);
+      else if (!a.optional && ratio > R.requiredTarget) add_('warning', 'reach', seg, seg.t0, a.pipe, `${what} (target ≤ ${(R.requiredTarget * 100).toFixed(0)}%)`);
       const pipe = G.find(g => g.type === 'pipe' && sdist(g, add(seg.end.p, [0, 1.2, 0])) < C.pipe.grabReach + C.body.radius);
       if (!pipe) add_('error', 'grab', seg, tEnd, null, `no pipe within ${C.pipe.grabReach} m grab reach`);
     }
