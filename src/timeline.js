@@ -2,7 +2,8 @@
 // sample(tl, t) is a pure function of t: same t, same result, in any seek order.
 import { VERBS, numbers } from './curves.js';
 import { topOf, byId, sdist } from './geom.js';
-import { deg, headingOf, angleLerp, smooth, clamp, sub, scale } from './math.js';
+import { deg, headingOf, angleLerp, smooth, clamp, sub, scale, yawOf } from './math.js';
+import { makeSled, posed } from './sled.js';
 
 const YAW_BLEND = 0.2; // s, pose turn between segments
 
@@ -10,7 +11,21 @@ export function compile(level, cal) {
   const C = numbers(cal), geometry = level.geometry || [];
   const st = level.start || {};
   let s = { p: st.p || [0, 0, 0], h: headingOf((st.yaw || 0) * deg), speed: st.speed || 0, vy: 0 };
+  const sleds = (level.sleds || []).map(d => makeSled(d, geometry)), sledById = new Map(sleds.map(x => [x.id, x]));
   const ctx = {
+    t: 0,
+    // Stand on a moving sled: the body keeps its place on the deck. `start` starts the sled; `to` is a path distance or 'end'.
+    ride(s, a) {
+      const sl = sledById.get(a.sled);
+      if (!sl) throw new Error(`RIDE: no sled "${a.sled}"`);
+      if (a.start) sl.tStart = ctx.t;
+      if (sl.tStart == null) throw new Error(`RIDE ${a.sled}: the sled has not started (mark the first RIDE with start)`);
+      const t0 = ctx.t, l = sl.toLocal(sl.pose(t0), s.p);
+      const t1 = a.dur != null ? t0 + a.dur : a.to == null || a.to === 'end' ? sl.endTime() : sl.timeAt(a.to);
+      const dur = Math.max(0, t1 - t0), at = tau => ({ p: sl.toWorld(sl.pose(t0 + tau), l), yaw: yawOf(s.h), pose: a.pose || 'stand' });
+      const v = sl.vel(t1 - 0.01);
+      return { dur, at, info: { ride: sl.id }, end: { p: at(dur).p, h: s.h, speed: v[0] * s.h[0] + v[2] * s.h[1], vy: v[1] } };
+    },
     landY(a, s) {
       if (typeof a.land === 'number') return a.land;
       if (typeof a.land === 'string') { const g = byId(geometry, a.land); if (!g) throw new Error(`land: no geometry "${a.land}"`); return topOf(g); }
@@ -24,6 +39,7 @@ export function compile(level, cal) {
     const fn = VERBS[a.verb];
     if (!fn) throw new Error(`step ${i}: unknown verb "${a.verb}"`);
     if (a.beat && a.beat !== beat) { beat = a.beat; beats.push({ id: beat, t, ...(level.beats || []).find(b => b.id === beat) }); }
+    ctx.t = t;
     const c = fn(s, a, C, ctx);
     const seg = { i, verb: a.verb, beat, action: a, t0: t, dur: Math.max(c.dur, 1e-3), at: c.at, start: s, end: c.end, air: !!c.air, info: c.info || {} };
     segments.push(seg);
@@ -45,8 +61,16 @@ export function compile(level, cal) {
   breaks.sort((a, b) => a.t - b.t);
   // Geometry that still stands at time t (a "breaks" step removes its floor from that moment).
   const after = breaks.map((b, k) => geometry.filter(g => !breaks.slice(0, k + 1).some(x => x.id === g.id)));
-  const geomAt = tt => { let k = -1; breaks.forEach((b, j) => { if (b.t <= tt) k = j; }); return k < 0 ? geometry : after[k]; };
-  const tl = { level, C, cal, geometry, geomAt, segments, cams, dialogue, checkpoints, beats, breaks, collapses, total: t };
+  const geomAt = tt => { let k = -1; breaks.forEach((b, j) => { if (b.t <= tt) k = j; }); return posed(sleds, k < 0 ? geometry : after[k], tt); };
+  // Sled lines: one at the start; the warning line at trigger A is cut at trigger B (the power cut).
+  for (const sl of sleds) {
+    if (sl.tStart == null) continue;
+    const seg = segmentAt(pre, sl.tStart);
+    for (const l of [].concat(sl.say || [])) dialogue.push({ t: sl.tStart + (l.delay || 0), dur: l.dur ?? 3.5, text: l.text, seg: seg.i, beat: seg.beat });
+    if (sl.cut?.say) { const tw = sl.tWarn, sw = segmentAt(pre, tw);
+      for (const l of [].concat(sl.cut.say)) dialogue.push({ t: tw, dur: sl.tCut - tw, text: l.text, seg: sw.i, beat: sw.beat, cut: true }); }
+  }
+  const tl = { level, C, cal, geometry, geomAt, posed: (tt, G = geometry) => posed(sleds, G, tt), sleds, segments, cams, dialogue, checkpoints, beats, breaks, collapses, total: t };
   tl.hazards = (level.hazards || []).map(h => hazard(tl, h));
   cams.sort((a, b) => a.t - b.t); dialogue.sort((a, b) => a.t - b.t);
   return tl;

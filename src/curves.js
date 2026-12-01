@@ -121,7 +121,7 @@ function slideCurve(s, a, C) {
 
 // Downhill chute of slope length `len` and height loss `drop`: v = min(vmax, v0 + a t) along the slope.
 function chuteCurve(s, a, C) {
-  const K = C.chute, h = turn(s.h, parseTurn(a.dir)), v0 = Math.max(s.speed, 1), L = a.len, drop = a.drop;
+  const K = C.chute, h = turn(s.h, parseTurn(a.dir)), v0 = Math.max(a.speed ?? s.speed, 1), L = a.len, drop = a.drop;
   const t1 = Math.max(0, (K.maxSpeed - v0) / K.accel), d1 = v0 * t1 + K.accel * t1 * t1 / 2;
   const x = t => t < t1 ? v0 * t + K.accel * t * t / 2 : d1 + K.maxSpeed * (t - t1);
   const dur = solveTime(x, L, 120), horiz = Math.sqrt(Math.max(0, L * L - drop * drop)) / L, vert = drop / L;
@@ -168,5 +168,6 @@ export const VERBS = {
   HANG: (s, a) => standCurve(s, a.dur ?? 0.8, 'climb'),                 // hold a pipe or ledge, no move
   RECOVER: (s, a, C) => standCurve(s, C.land.hardRecovery, 'recover'),  // hard-landing recovery
   EQUIP: (s, a) => standCurve(s, a.dur ?? 1.2, 'equip'),
+  RIDE: (s, a, C, ctx) => ctx.ride(s, a),                             // stand on a moving sled (timeline.js)
 };
 VERBS.ZIGZAG = VERBS.WALLJUMP;

@@ -5,7 +5,7 @@ import { sample, segmentAt } from './timeline.js';
 import { camera } from './camera.js';
 import { add, sub, dot, norm, cross, quatForward, deg } from './math.js';
 
-const GROUND = new Set(['RUN', 'SPRINT', 'WALK', 'PIPE', 'SLIDE', 'CHUTE', 'WAIT', 'EQUIP', 'RECOVER']);
+const GROUND = new Set(['RUN', 'SPRINT', 'WALK', 'PIPE', 'SLIDE', 'CHUTE', 'WAIT', 'EQUIP', 'RECOVER', 'RIDE']);
 const WALL = new Set(['WALLRUN', 'SCRAMBLE', 'CLIMB', 'ROTATE', 'MANTLE', 'HANG']);
 const STEP = 1 / 30;
 
@@ -43,7 +43,7 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
 
     // Landing support: an airborne segment that hands over to a ground verb must end on something.
     if (seg.air && next && GROUND.has(next.verb)) {
-      const sup = supportAt(G, seg.end.p);
+      const sup = supportAt(tl.posed(tEnd), seg.end.p);
       if (!sup) add_('error', 'landing', seg, tEnd, a.land ?? null, `lands on nothing at (${seg.end.p.map(v => v.toFixed(2)).join(', ')})`);
       else if (sup.edge < R.edgeWarn && byId(G, sup.id)?.type !== 'pipe') add_('warning', 'landing', seg, tEnd, sup.id, `lands ${sup.edge.toFixed(2)} m from the edge`);
     }
@@ -52,7 +52,7 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
     if (GROUND.has(seg.verb)) {
       for (let tau = 0; tau <= seg.dur + 1e-9; tau += Math.max(0.1, seg.dur / 40)) {
         const p = seg.at(Math.min(tau, seg.dur)).p;
-        if (!supportAt(G, p, seg.verb === 'CHUTE' ? 0.35 : 0.12)) { add_('error', 'support', seg, seg.t0 + tau, null, `${seg.verb} runs on air at (${p.map(v => v.toFixed(2)).join(', ')})`); break; }
+        if (!supportAt(tl.posed(seg.t0 + Math.min(tau, seg.dur)), p, seg.verb === 'CHUTE' ? 0.35 : 0.12)) { add_('error', 'support', seg, seg.t0 + tau, null, `${seg.verb} runs on air at (${p.map(v => v.toFixed(2)).join(', ')})`); break; }
       }
     }
 
@@ -105,11 +105,11 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
     }
 
     // Capsule against the geometry (contact allowed up to `penetration`).
-    const allow = [a.wallId, a.pipe, a.ledge, a.land, ...(a.allow || []), ...tl.breaks.filter(b => b.t <= seg.t0).map(b => b.id)].filter(Boolean);
-    const height = seg.verb === 'SLIDE' || seg.verb === 'CHUTE' ? C.slide.height : C.body.height;
+    const allow = [a.wallId, a.pipe, a.ledge, a.land, ...(a.allow || []), seg.verb === 'RIDE' && tl.sleds.find(x => x.id === a.sled)?.deck, ...tl.breaks.filter(b => b.t <= seg.t0).map(b => b.id)].filter(Boolean);
+    const height = seg.verb === 'SLIDE' || seg.verb === 'CHUTE' ? C.slide.height : a.pose === 'crouch' ? C.body.crouch : C.body.height;
     const reported = new Set();
     for (let tau = 0; tau <= seg.dur; tau += STEP) {
-      const hit = capsuleHit(G, seg.at(tau).p, C.body.radius, height, allow);
+      const hit = capsuleHit(tl.posed(seg.t0 + tau), seg.at(tau).p, C.body.radius, height, allow);
       if (hit && hit.overlap > R.penetration && !reported.has(hit.id)) {
         reported.add(hit.id);
         add_(WALL.has(seg.verb) ? 'warning' : 'error', 'capsule', seg, seg.t0 + tau, hit.id, `body overlaps ${hit.id} by ${hit.overlap.toFixed(2)} m`);
@@ -133,6 +133,7 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
   for (const h of tl.hazards || []) hazardRules(tl, h, add_);
   for (const c of tl.collapses || []) collapseRules(tl, c, add_);
   if (tl.level.falls) fallRules(tl, tl.level.falls, add_);
+  for (const sl of tl.sleds || []) sledRules(tl, sl, add_);
   holdRule(tl, add_);
   if (tl.level.breach) breachRule(tl, tl.level.breach, add_);
   return out.sort((x, y) => x.t - y.t);
@@ -197,7 +198,11 @@ export const summary = report => ({ errors: report.filter(r => r.sev === 'error'
 // Simulate one player input from state {p, v} until the feet land on a solid top (or fall below `floorY`).
 // The stick steers the horizontal velocity toward `dir` (unit, or null = released) at top speed with the
 // engine's air acceleration (rules.airAccel, from code, not measured). Walls stop horizontal motion.
-export function simulateFall(G, C, p0, v0, dir, { floorY = -50, maxT = 8 } = {}) {
+// G may be a function of the time since the start (moving sleds). The stick steers relative to `base` (a sled's [vx, vz]).
+// `settle`: ignore landings this early (a jump off a deck that moves away).
+export function simulateFall(Gin, C, p0, v0, dir, { floorY = -50, maxT = 8, base = [0, 0], settle = 0 } = {}) {
+  const Gof = typeof Gin === 'function' ? Gin : () => Gin;
+  let G = Gof(0);
   const dt = 1 / 120, g = C.air.gravity, dvMax = C.rules.airAccel * dt;
   let p = [...p0], v = [...v0], peak = p0[1];
   // Geometry the body already touches at the start (the takeoff surface) does not block it.
@@ -213,18 +218,19 @@ export function simulateFall(G, C, p0, v0, dir, { floorY = -50, maxT = 8 } = {})
   };
   const normal = (g, c) => { const e = 1e-3, n = [0, 1, 2].map(i => { const a = [...c], b = [...c]; a[i] += e; b[i] -= e; return sdist(g, a) - sdist(g, b); }); return norm(n); };
   for (let t = 0; t < maxT; t += dt) {
+    G = Gof(t + dt);
     if (dir) { // constant air acceleration toward the stick velocity (top speed)
-      const dx = dir[0] * C.run.topSpeed - v[0], dz = dir[1] * C.run.topSpeed - v[2], m = Math.hypot(dx, dz);
+      const dx = base[0] + dir[0] * C.run.topSpeed - v[0], dz = base[1] + dir[1] * C.run.topSpeed - v[2], m = Math.hypot(dx, dz);
       if (m > 1e-9) { const k = Math.min(1, dvMax / m); v[0] += dx * k; v[2] += dz * k; }
     }
     v[1] -= g * dt;
     let q = [p[0] + v[0] * dt, p[1] + v[1] * dt, p[2] + v[2] * dt];
-    const sup = v[1] < 0 && supportAt(G, q, 0.2);
+    const sup = v[1] < 0 && t >= settle && supportAt(G, q, 0.2);
     if (sup) return { land: sup.id, p: q, t, drop: peak - q[1] };
     const w = worst(q);
     if (w) { // slide along the surface: drop the velocity into it, then push the body out
       const n = normal(w.g, w.c), vn = dot(v, n);
-      if (n[1] > 0.5) return { land: w.g.id, p: q, t, drop: peak - q[1] }; // touched a walkable top: landed
+      if (n[1] > 0.5 && t >= settle) return { land: w.g.id, p: q, t, drop: peak - q[1] }; // touched a walkable top: landed
       if (vn < 0) v = v.map((x, i) => x - vn * n[i]);
       q = p.map((x, i) => x + v[i] * dt + n[i] * (w.o - pen / 2));
       if (worst(q)) { q = [...p]; v = [0, Math.min(v[1], 0), 0]; }
@@ -364,4 +370,115 @@ function breachRule(tl, b, add_) {
   const top = got.get(best), gap = b.rim - (top + reach), seg = tl.segments[tl.segments.length - 1];
   add_(gap < C.rules.breachMargin ? 'error' : 'info', 'breach', seg, seg.t0, best,
     `highest reachable top: ${best} at y ${top.toFixed(2)}; jump + mantle reach y ${(top + reach).toFixed(2)}, ${gap.toFixed(2)} m short of the breach rim y ${b.rim} (needs ≥ ${C.rules.breachMargin} m). Reachable: ${[...got.keys()].join(', ')}`);
+}
+
+// ---- Sled rules (design B005 draft 2: downward maglev sleds) ----
+// The engine must carry the player with the deck and keep the deck's speed in a jump (open risk in the design).
+// These rules assume it does; the stick in the air steers relative to the sled.
+function sledRules(tl, sl, add_) {
+  const C = tl.C, R = C.rules, rides = tl.segments.filter(s => s.verb === 'RIDE' && s.action.sled === sl.id);
+  if (!rides.length) return;
+  const first = rides[0], last = rides[rides.length - 1], tEnd = last.t0 + last.dur, own = new Set(sl.parts.map(g => g.id));
+  const deck = sl.parts.find(g => g.id === sl.deck) || sl.parts[0], lip = sl.lip ?? 0.15, r = C.body.radius;
+  const Gt = t0 => tt => tl.posed(t0 + tt), jumpVy = C.air.gravity * C.air.jumpAirtime / 2, fwd = [0, 1];
+  const tRideEnd = sl.cut ? sl.tCut : tEnd;
+
+  // 1. With no input the body stays on the deck (the RIDE steps pass the support rule above). A slow drift
+  //    to the sides or the back meets a lip before it leaves the deck.
+  const q0 = sl.pose(first.t0), l0 = sl.toLocal(q0, first.start.p), parts = sl.parts.map(g => sl.partAt(g, first.t0));
+  const drift = [];
+  for (const [name, ang] of Object.entries({ L: -90, R: 90, B: 180, BL: -135, BR: 135 })) {
+    const d = steer(fwd, ang);
+    for (let k = 0; k < 200; k++) {
+      const w = sl.toWorld(q0, [l0[0] + d[0] * k * 0.03, 0, l0[2] + d[1] * k * 0.03]);
+      if (capsuleHit(parts.filter(g => g.id !== deck.id), add(w, [0, 0.05, 0]), r, C.body.height)) break;
+      if (!supportAt([sl.partAt(deck, first.t0)], w)) { drift.push(name); break; }
+    }
+  }
+  if (drift.length) add_('error', 'sled', first, first.t0, sl.id, `a slow drift ${drift.join(', ')} leaves the ${sl.id} deck: no lip on that side`);
+  else add_('info', 'sled', first, first.t0, sl.id, `${sl.id}: with no input the rider stays on the deck from boarding (t=${first.t0.toFixed(2)} s) to ${sl.cut ? 'the cut' : 'the stop'} (t=${tRideEnd.toFixed(2)} s). A slow drift left, right or back meets a ${lip} m lip`);
+
+  // 2. A jump with the stick released, every 0.25 s of the ride up to the cut, lands back on the deck.
+  const miss = [];
+  let n = 0, maxSlip = 0;
+  const pass = (sl.gantries || []).map(gz => gantryPass(tl, sl, gz, first.t0, tEnd)).filter(Boolean);
+  let skipped = 0, cutMid = 0;
+  for (let t = first.t0 + 0.05; t < tRideEnd - 0.05; t += 0.25) {
+    if (pass.some(w => t > w.tHit - C.air.jumpAirtime - 0.1 && t < w.tClear)) { skipped++; continue; } // jumping into the beam is the designed fail
+    const s = sample(tl, t), v = sl.vel(t);
+    const res = simulateFall(Gt(t), C, add(s.p, [0, 0.06, 0]), [v[0], v[1] + jumpVy, v[2]], null, { floorY: s.p[1] - 40, maxT: 3, settle: 0.1 });
+    n++;
+    if (own.has(res.land)) { const a = sl.toLocal(sl.pose(t), s.p), b = sl.toLocal(sl.pose(t + res.t), res.p); maxSlip = Math.max(maxSlip, Math.hypot(a[0] - b[0], a[2] - b[2])); }
+    else if (sl.cut && t + res.t > sl.tCut && (sl.cut.lands || []).includes(res.land)) cutMid++; // the cut comes mid-jump: rule 4 covers it
+    else miss.push({ t, msg: `${res.land ? `lands on ${res.land}` : 'falls into the void'} at ${P(res.p)}` });
+  }
+  for (const m of miss) add_('error', 'sled', segmentAt(tl, m.t), m.t, sl.id, `a jump on the moving ${sl.id} at t=${m.t.toFixed(2)} s misses the deck: ${m.msg}`);
+  add_('info', 'sled', first, first.t0, sl.id, `${n - miss.length - cutMid} of ${n} jumps on ${sl.id} (stick released, every 0.25 s) land back on the deck${cutMid ? ` (${cutMid} more land in the chute: the cut comes mid-jump)` : ''}${skipped ? ` (${skipped} more would meet the gantry: the designed knock-off)` : ''}. The deck moves up to ${maxSlip.toFixed(2)} m under the rider in the air (the sled speeds up or brakes)`);
+
+  // 3. Gantries: a standing rider hits the beam; a crouch started early enough clears it; the warning light shows early.
+  for (const gz of sl.gantries || []) {
+    const beam = byId(tl.geometry, gz.id), lamp = byId(tl.geometry, gz.lamp), crouchLead = gz.crouchLead ?? 0.3, lightLead = gz.lightLead ?? 2;
+    const { tHit, tClear, minGap } = gantryPass(tl, sl, gz, first.t0, tEnd) || {};
+    if (tHit == null) { add_('warning', 'sled', first, first.t0, gz.id, `${gz.id} never reaches a standing rider: the crouch is not needed`); continue; }
+    const seg = segmentAt(tl, tHit);
+    if (minGap < 0) add_('error', 'sled', seg, tHit, gz.id, `a crouching rider (${C.body.crouch} m) still hits ${gz.id} (overlap ${(-minGap).toFixed(2)} m)`);
+    const sc = sample(tl, tHit - crouchLead);
+    if (sc.seg.verb !== 'RIDE' || sc.seg.action.pose !== 'crouch') add_('error', 'sled', sc.seg, tHit - crouchLead, gz.id, `the perfect run is not crouched ${crouchLead} s before ${gz.id}`);
+    let tSeen = null; // earliest time the light stays in view up to the hit
+    for (let t = tHit; t >= first.t0; t -= 0.05) { if (sees(tl, t, lamp.p, 4 / 3)) break; tSeen = t; }
+    const lead = tSeen == null ? 0 : tHit - tSeen;
+    add_(lead < lightLead ? 'warning' : 'info', 'sled', seg, tHit, gz.lamp, `${gz.id}: a standing rider hits it at t=${tHit.toFixed(2)} s (knocked off: respawn at the checkpoint). A ${C.body.crouch} m crouch clears it by ${minGap.toFixed(2)} m. The perfect run crouches ${(tHit - crouchStart(tl, tHit)).toFixed(2)} s before the beam (needs ≥ ${crouchLead} s). The light ${gz.lamp} is in view ${lead.toFixed(2)} s ahead (needs ≥ ${lightLead} s)`);
+  }
+
+  // 4. The power cut: trigger A warns early enough; every input at trigger B ends in the chute.
+  if (!sl.cut) return;
+  const tA = sl.tWarn, tB = sl.tCut, segB = segmentAt(tl, tB), lead = tB - tA, lands = new Set([...own, ...(sl.cut.lands || [])]);
+  add_(lead < R.collapseLead ? 'error' : 'info', 'sled', segmentAt(tl, tA), tA, sl.id, `trigger A (${sl.cut.warnAt} m along the path) fires ${lead.toFixed(2)} s before trigger B (${sl.cut.at} m) (needs ≥ ${R.collapseLead} s)`);
+  add_('info', 'sled', segB, tB, sl.id, `the cut fires when ${sl.id} reaches ${sl.cut.at} m (t=${tB.toFixed(2)} s). The sled fires it, not the player, so a walker or a still rider gets the same cut`);
+  const s0 = sample(tl, tB), l = sl.toLocal(sl.pose(tB), s0.p), half = deck.s[0] / 2 - lip - r, back = -deck.s[2] / 2 + lip + r, front = deck.s[2] / 2;
+  const tcRun = C.run.accelTime90 / Math.LN10, dt = 1 / 120, out = [], seen = [], floorY = s0.p[1] - 40;
+  for (const [name, ang] of [['released', null], ...Object.entries(DIRS)]) for (const jump of [false, true]) {
+    const d = ang == null ? null : steer(fwd, ang), what = `stick ${name}${jump ? ', jump' : ''}`;
+    let res;
+    if (jump) {
+      const v = sl.vel(tB - 0.05); // the jump leaves the live deck; the deck then drops away
+      res = simulateFall(Gt(tB), C, add(s0.p, [0, 0.06, 0]), [v[0], v[1] + jumpVy, v[2]], d, { base: [v[0], v[2]], floorY, maxT: 6, settle: 0.1 });
+    } else { // run on the deck (lips hold the sides and back; the front is open) until the body leaves the deck or the sled stops
+      let x = l[0], z = l[2], vx = 0, vz = 0, t = tB;
+      const k = 1 - Math.exp(-dt / tcRun);
+      for (; t < sl.endTime(); t += dt) {
+        vx += ((d ? d[0] * C.run.topSpeed : 0) - vx) * k; vz += ((d ? d[1] * C.run.topSpeed : 0) - vz) * k; x += vx * dt; z += vz * dt;
+        if (Math.abs(x) > half) { x = Math.sign(x) * half; vx = 0; }
+        if (z < back) { z = back; vz = 0; }
+        if (z > front) break;
+      }
+      if (t >= sl.endTime()) res = { land: deck.id, p: sl.toWorld(sl.pose(t), [x, 0, z]) };
+      else {
+        const qq = sl.pose(t), vs = sl.vel(t);
+        res = simulateFall(Gt(t), C, sl.toWorld(qq, [x, 0.06, z]), add(vs, sl.rotate(qq, [vx, 0, vz])), d, { base: [vs[0], vs[2]], floorY, maxT: 6 });
+      }
+    }
+    seen.push(res);
+    if (!lands.has(res.land)) out.push(`${what}: ${res.land ? `lands on ${res.land}` : 'falls into the void'} at ${P(res.p)}`);
+  }
+  for (const b of out) add_('error', 'sled', segB, tB, null, `escapes the power cut: ${b}`);
+  const ok = seen.filter(x => lands.has(x.land)), onDeck = ok.filter(x => own.has(x.land)).length;
+  if (ok.length) add_('info', 'sled', segB, tB, [...lands].join(', '), `${ok.length} of ${seen.length} inputs at trigger B (stick 8 ways or released, with and without a jump) end in the chute: ${onDeck} ride the ${sl.id} deck down, ${ok.length - onDeck} land on ${(sl.cut.lands || []).join(' / ')}`);
+}
+// Start of the crouch that is active at time t (walks back over consecutive crouched RIDE steps).
+function crouchStart(tl, t) {
+  let seg = segmentAt(tl, t);
+  if (seg.action.pose !== 'crouch') return t;
+  while (seg.i > 0 && tl.segments[seg.i - 1].action.pose === 'crouch') seg = tl.segments[seg.i - 1];
+  return seg.t0;
+}
+// When a standing rider on the perfect run meets a gantry beam: {tHit, tClear, minGap (crouched clearance)} or null.
+function gantryPass(tl, sl, gz, t0, t1) {
+  const C = tl.C, r = C.body.radius, beam = byId(tl.geometry, gz.id);
+  let tHit = null, tClear = null, minGap = Infinity;
+  for (let t = t0; t <= t1; t += 1 / 120) {
+    const p = sample(tl, t).p;
+    if (capsuleHit([beam], p, r, C.body.height)) { tHit ??= t; tClear = t; minGap = Math.min(minGap, sdist(beam, add(p, [0, C.body.crouch - r, 0])) - r); }
+  }
+  return tHit == null ? null : { tHit, tClear, minGap };
 }

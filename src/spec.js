@@ -54,7 +54,19 @@ export function specMarkdown(tl, report) {
       row([`\`${c.id}\``, `\`${c.trigger}\` ${P(tb.p)}, size ${P(tb.s)}`, f(c.tTrig), f(c.tDrop), f(c.tilt), `\`${to.id}\` ${P(to.p)}, pitch ${to.pitch || 0}°`, ta ? `\`${ta.id}\` ${P(ta.p)}, size ${P(ta.s)}` : '', c.tWarn != null ? f(c.tWarn) : '', c.note || '']);
     }
   }
-  const rules = report.filter(r => r.sev === 'info' && ['collapse', 'fall', 'hold', 'breach'].includes(r.rule));
+  if (tl.sleds?.length) {
+    out.push('', '## Sleds (moving platforms)', '', 'Kinematic platform on a path: it starts when the player reaches the deck-centre trigger, speeds up at `accel` to `speed`, and holds it. "Stop" brakes at `decel` to rest at the path end; otherwise it jams there. The player rides the deck with full control and keeps its speed in a jump. The path is the deck-top centre; the parts move rigidly with it and pitch with the path. Triggers A and B fire when the sled reaches the given path distance, not the player.', '');
+    row(['Sled', 'Parts', 'Speed (m/s)', 'Accel / brake (m/s²)', 'Starts (s)', 'Ends (s)', 'Path length (m)', 'Trigger A (m, s)', 'Trigger B: cut (m, s)', 'Glow strips', 'Notes']); row(Array(11).fill('---'));
+    for (const sl of tl.sleds) row([sl.id, sl.parts.map(g => '`' + g.id + '`').join(', '), f(sl.speed, 1), `${f(sl.accel, 1)} / ${sl.stop ? f(sl.decel ?? sl.accel, 1) : 'jams'}`, f(sl.tStart), f(sl.endTime()), f(sl.L),
+      sl.cut ? `${sl.cut.warnAt} m, ${f(sl.tWarn)}` : '', sl.cut ? `${sl.cut.at} m, ${f(sl.tCut)}; deck drops ${sl.cut.drop} m` : '', (sl.glow || []).join(', '), sl.note || '']);
+    for (const sl of tl.sleds) {
+      out.push('', `Path of ${sl.id} (deck-top centre):`, '');
+      row(['Point', 'Position', 'Path distance (m)', 'Slope after (°)']); row(Array(4).fill('---'));
+      sl.path.forEach((p, i) => row([i, P(p), f(i ? sl.segs[i - 1].d0 + sl.segs[i - 1].len : 0), i < sl.segs.length ? f(sl.segs[i].pitch, 1) : 'end']));
+      for (const g of sl.gantries || []) out.push('', `Gantry \`${g.id}\` with the blinking light \`${g.lamp}\` (2 Hz): a standing rider is knocked off the back; a crouch clears it.`);
+    }
+  }
+  const rules = report.filter(r => r.sev === 'info' && ['collapse', 'fall', 'hold', 'breach', 'sled'].includes(r.rule));
   if (rules.length) { out.push('', 'Fairness checks (from the design):'); for (const r of rules) out.push(`- ${r.rule}: ${r.msg}`); }
   if (L.sightlines?.length) { out.push('', 'Sightlines (the camera must show these):'); for (const v of L.sightlines) out.push(`- ${v.id} at ${P(v.p)}, from the start of step ${v.step}.`); }
 
@@ -67,9 +79,9 @@ export function specMarkdown(tl, report) {
   }
 
   out.push('', '## Mechanics used (from calibration.json)', '');
-  const used = new Set(tl.segments.map(s => s.verb)); if (tl.hazards.length) used.add('HAZARD'); if (tl.collapses.length || L.falls) used.add('FALLS');
+  const used = new Set(tl.segments.map(s => s.verb)); if (tl.hazards.length) used.add('HAZARD'); if (tl.collapses.length || L.falls || tl.sleds?.length) used.add('FALLS');
   const groups = { run: ['RUN', 'SPRINT', 'WALK', 'PIPE'], air: ['JUMP', 'DROP', 'WALLJUMP', 'ZIGZAG', 'CORNER', 'DISMOUNT', 'TRANSFER'], wallrun: ['WALLRUN'], walljump: ['WALLJUMP', 'ZIGZAG'],
-    scramble: ['SCRAMBLE'], mantle: ['MANTLE'], slide: ['SLIDE'], chute: ['CHUTE'], land: ['RECOVER'], hazard: ['HAZARD'], rules: ['FALLS'], pipe: ['CLIMB', 'ROTATE', 'DISMOUNT', 'TRANSFER'] };
+    scramble: ['SCRAMBLE'], mantle: ['MANTLE'], slide: ['SLIDE'], chute: ['CHUTE'], land: ['RECOVER'], hazard: ['HAZARD'], rules: ['FALLS'], body: ['RIDE'], pipe: ['CLIMB', 'ROTATE', 'DISMOUNT', 'TRANSFER'] };
   row(['Value', 'Number', 'Status', 'Source']); row(['---', '---', '---', '---']);
   for (const [grp, verbs] of Object.entries(groups)) if (verbs.some(v => used.has(v)))
     for (const [k, v] of Object.entries(C[grp])) if (!k.startsWith('expect')) row([`${grp}.${k}`, `${v.value} ${v.unit}`, v.status, v.src]);

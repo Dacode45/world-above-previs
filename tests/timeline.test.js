@@ -46,3 +46,20 @@ test('every level passes the checker with no errors', async () => {
   const { check } = await import('../src/checker.js');
   for (const id of ['twin', 'b002', 'b003', 'b004', 'b004alt', 'b005', 'b006']) assert.deepEqual(check(compile(level(id), cal)).filter(r => r.sev === 'error'), [], id);
 });
+
+test('a sled is a pure function of time: it speeds up, holds its speed, brakes to rest, and carries the rider', async () => {
+  const { level } = await import('./load.js');
+  const tl = compile(level('b005'), cal), [s1, s2] = tl.sleds;
+  const q = t => JSON.stringify([s1.pose(t), sample(tl, t).p]);
+  const a = q(12.3); q(3); q(25); assert.equal(q(12.3), a);
+  const v = t => Math.hypot(...s1.vel(t));
+  assert.ok(Math.abs(v(s1.tStart + 6) - 12) < 0.05, 'cruise at 12 m/s');
+  const v2 = t => Math.hypot(...s2.vel(t));
+  assert.ok(Math.abs(v2(s2.tStart + 6) - 14) < 0.05, 'line 2 at 14 m/s');
+  assert.equal(s1.dist(s1.endTime() + 1), s1.L, 'sled 1 stops at the path end');
+  assert.ok(v(s1.endTime() - 0.02) < 0.1, 'and brakes to rest');
+  // The rider keeps her place on the deck through the ride.
+  const ride = tl.segments.filter(s => s.verb === 'RIDE' && s.action.sled === 'S1'), l = t => s1.toLocal(s1.pose(t), sample(tl, t).p);
+  const l0 = l(ride[0].t0 + 0.01), l1 = l(ride[2].t0 + ride[2].dur - 0.01);
+  assert.ok(Math.hypot(l0[0] - l1[0], l0[1] - l1[1], l0[2] - l1[2]) < 1e-6);
+});

@@ -66,30 +66,49 @@ test('a pipe transfer over 70% of the measured 5.34 m fails; 3.0 m passes', () =
 
 // Floor-taking rules (designs B005/B006): break the passing levels on purpose and expect the named error.
 const errs = (lv, rule) => check(compile(lv, cal)).filter(x => x.sev === 'error' && x.rule === rule);
-const edit = (id, fn) => { const lv = structuredClone(level(id)); fn(lv); return lv; };
+const edit = (id, fn) => { const lv = structuredClone(id === 'b005-draft1' ? fixture(id) : level(id)); fn(lv); return lv; };
 const geo = (lv, id) => lv.geometry.find(g => g.id === id);
 
 test('collapse: solid floor near trigger B and a late warning both fail', () => {
-  assert.deepEqual(errs(level('b005'), 'collapse'), []);
-  const near = edit('b005', lv => { geo(lv, 'B5_F4').s[2] += 7; geo(lv, 'B5_F4').p[2] += 3.5; }); // floor reaches past the panel's back edge
+  assert.deepEqual(errs(fixture('b005-draft1'), 'collapse'), []);
+  const near = edit('b005-draft1', lv => { geo(lv, 'B5_F4').s[2] += 7; geo(lv, 'B5_F4').p[2] += 3.5; }); // floor reaches past the panel's back edge
   assert.ok(errs(near, 'collapse').some(e => e.msg.includes('solid floor B5_F4')), 'floor within 5 m');
-  const late = edit('b005', lv => { geo(lv, 'T_A').p[2] += 6; });
+  const late = edit('b005-draft1', lv => { geo(lv, 'T_A').p[2] += 6; });
   assert.ok(errs(late, 'collapse').some(e => e.msg.includes('warning trigger')), 'trigger A too late');
 });
 test('collapse: a short panel lets a back-jump escape onto solid floor', () => {
-  const lv = edit('b005', lv => { geo(lv, 'T_B').p[2] -= 6; });  // trigger B 3.5 m from the back edge
+  const lv = edit('b005-draft1', lv => { geo(lv, 'T_B').p[2] -= 6; });  // trigger B 3.5 m from the back edge
   assert.ok(errs(lv, 'collapse').some(e => e.msg.startsWith('escapes the collapse')));
 });
-test('fall: without the drop-shaft walls some stick inputs miss the pile', () => {
+test('fall: with the drop-shaft walls gone and the pile 6 m shorter, the 14 m/s chute exit overshoots the pile', () => {
   assert.deepEqual(errs(level('b006'), 'fall'), []);
-  const lv = edit('b006', lv => { lv.geometry = lv.geometry.filter(g => !g.id.startsWith('B6_shaft')); });
+  const lv = edit('b006', lv => { lv.geometry = lv.geometry.filter(g => !g.id.startsWith('B6_shaft')); geo(lv, 'B6_pile').s[2] -= 6; geo(lv, 'B6_pile').p[2] -= 3; });
   assert.ok(errs(lv, 'fall').length > 0);
 });
 test('breach, hold and slick: a tall crate, a long hold and a slick wall-run each fail', () => {
-  const tall = edit('b006', lv => { lv.geometry.push({ id: 'crate', type: 'box', p: [27, 19.5, 66], s: [1, 3, 1] }, { id: 'crate2', type: 'box', p: [27, 21, 67.4], s: [1, 6, 1] }); });
+  const tall = edit('b006', lv => { lv.geometry.push({ id: 'crate', type: 'box', p: [27, -9.302, 194.839], s: [1, 3, 1] }, { id: 'crate2', type: 'box', p: [27, -7.802, 196.239], s: [1, 6, 1] }); });
   assert.ok(errs(tall, 'breach').length === 1, 'crates chain up to the breach');
   const hold = edit('b006', lv => { lv.sentence.find(a => a.hold).dur += 1; });
   assert.ok(errs(hold, 'hold').length === 1);
-  const slick = edit('b005', lv => { geo(lv, 'B5_glassLrun').tag = 'slick'; });
-  assert.ok(errs(slick, 'slick').some(e => e.geo === 'B5_glassLrun'));
+  const slick = edit('b005', lv => { geo(lv, 'W_screen').tag = 'slick'; });
+  assert.ok(errs(slick, 'slick').some(e => e.geo === 'W_screen'));
+});
+
+// Sled rules (design B005 draft 2): the passing level, then one break per rule.
+test('sled: b005 passes every sled rule', () => {
+  assert.deepEqual(errs(level('b005'), 'sled'), []);
+});
+test('sled: no lip, a low gantry, no crouch, a late trigger A, a hard start and no parapets each fail', () => {
+  const lip = edit('b005', lv => { lv.geometry = lv.geometry.filter(g => g.id !== 'S1_lipL'); lv.sleds[0].parts = lv.sleds[0].parts.filter(id => id !== 'S1_lipL'); });
+  assert.ok(errs(lip, 'sled').some(e => e.msg.includes('slow drift L')), 'drift off the side');
+  const low = edit('b005', lv => { geo(lv, 'S1_gantry').p[1] -= 0.4; });
+  assert.ok(errs(low, 'sled').some(e => e.msg.includes('crouching rider')), 'crouch does not clear');
+  const stand = edit('b005', lv => { delete lv.sentence.find(a => a.pose === 'crouch').pose; });
+  assert.ok(errs(stand, 'sled').some(e => e.msg.includes('not crouched')), 'no crouch');
+  const late = edit('b005', lv => { lv.sleds[1].cut.warnAt = 50; });
+  assert.ok(errs(late, 'sled').some(e => e.msg.startsWith('trigger A')), 'trigger A too late');
+  const hard = edit('b005', lv => { lv.sleds[0].accel = 8; });
+  assert.ok(errs(hard, 'sled').some(e => e.msg.includes('misses the deck')), 'a jump during a hard start misses the deck');
+  const open = edit('b005', lv => { lv.geometry = lv.geometry.filter(g => !g.id.startsWith('B5_par')); });
+  assert.ok(errs(open, 'sled').some(e => e.msg.startsWith('escapes the power cut')), 'a side jump escapes onto the roof');
 });

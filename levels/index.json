@@ -4,6 +4,6 @@
   { "id": "b003", "title": "B003 Falling plate (draft 1, grey box)" },
   { "id": "b004", "title": "B004 First emergence, pipes (draft 1, grey box)" },
   { "id": "b004alt", "title": "B004 First emergence, Alternate A (head house, lines on the move)" },
-  { "id": "b005", "title": "B005 Relay hall (draft 1, grey box)" },
-  { "id": "b006", "title": "B006 Structural collapse (draft 1, grey box)" }
+  { "id": "b005", "title": "B005 Relay line (draft 2, maglev sleds, grey box)" },
+  { "id": "b006", "title": "B006 Structural collapse (entry re-laid for B005 draft 2)" }
 ]

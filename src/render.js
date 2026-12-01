@@ -4,7 +4,7 @@ import { sample } from './timeline.js';
 import { camera, fades } from './camera.js';
 import { deg } from './math.js';
 
-const PALETTE = { sky: 0xdfe7ec, fog: 0xe4eaee, stone: 0xedebe5, glass: 0xc9dde8, pipe: 0xb3ada2, collapse: 0xe2d6c2, decor: 0x97a3a6, distant: 0xf2f2ee, dark: 0x5a6064, slick: 0x4a4f50, grate: 0x8f989c, hazard: 0x7c726a, lamp: 0xffd08a, runner: 0xd4553a, drone: 0x56c7d6 };
+const PALETTE = { sky: 0xdfe7ec, fog: 0xe4eaee, stone: 0xedebe5, glass: 0xc9dde8, pipe: 0xb3ada2, collapse: 0xe2d6c2, decor: 0x97a3a6, distant: 0xf2f2ee, dark: 0x5a6064, slick: 0x4a4f50, grate: 0x8f989c, hazard: 0x7c726a, sled: 0xd9dfe2, rail: 0x6f7a80, lamp: 0xffd08a, runner: 0xd4553a, drone: 0x56c7d6 };
 
 function material(tag) {
   if (tag === 'glass') return new THREE.MeshStandardMaterial({ color: PALETTE.glass, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.38 });
@@ -39,7 +39,7 @@ function meshFor(g) {
     if (g.type === 'shell') m.position.set(g.p[0], g.p[1] + g.h / 2, g.p[2]);
     else { m.position.set(...g.p); m.rotation.order = 'YXZ'; m.rotation.set((g.pitch || 0) * deg, (g.yaw || 0) * deg, 0); }
   }
-  m.castShadow = !['distant', 'lamp', 'trigger'].includes(g.tag); m.receiveShadow = true; m.userData = { id: g.id, base: m.position.clone(), opacity: m.material.opacity };
+  m.castShadow = !['distant', 'lamp', 'trigger'].includes(g.tag); m.receiveShadow = true; m.userData = { id: g.id, base: m.position.clone(), opacity: m.material.opacity, color: m.material.color?.getHex() };
   if (g.type === 'shell') { // a stone rim marks the top edge
     const rim = new THREE.Mesh(new THREE.TorusGeometry(g.r, 0.35, 8, 72), material('stone'));
     rim.rotation.x = Math.PI / 2; rim.position.y = g.h / 2; m.add(rim);
@@ -84,6 +84,7 @@ function poseRunner(r, s) {
     case 'slide': hip = [-1.4, -1.0]; knee = [0.2, 1.2]; sh = [-0.4, 0.6]; el = [-0.5, -0.2]; lean = -0.9; drop = 0.45; break;
     case 'equip': sh = [-1.2, -1.3]; el = [-0.9, -0.9]; lean = 0.1; break;
     case 'down': hip = [0.3, -0.2]; knee = [0.5, 0.2]; sh = [-0.4, 0.3]; el = [-0.3, -0.2]; lean = -1.45; drop = -0.12; break; // on her back
+    case 'crouch': hip = [-1.5, -1.5]; knee = [2.3, 2.3]; sh = [-0.6, -0.6]; el = [-0.8, -0.8]; lean = 0.35; drop = 0.75; break;
     case 'recover': hip = [-1.0, -0.4]; knee = [1.4, 0.6]; sh = [-0.6, -0.2]; el = [-0.4, -0.3]; lean = 0.45; drop = 0.3; break; // getting up
   }
   ['L', 'R'].forEach((k, i) => { J['hip' + k].rotation.x = -hip[i]; J['knee' + k].rotation.x = knee[i]; J['sh' + k].rotation.x = sh[i]; J['el' + k].rotation.x = el[i]; });
@@ -154,6 +155,13 @@ export function createView(canvas) {
     for (const c of tl.collapses) {
       const m = meshes.get(c.id), to = meshes.get(c.to); if (!m) continue; const q = c.pose(t);
       m.position.set(...q.p); m.rotation.x = q.pitch * deg; if (to) to.visible = false;
+    }
+    // Sleds ride their path; a cut line flickers from trigger A and goes dark at trigger B; gantry lights blink at 2 Hz.
+    for (const sl of tl.sleds) {
+      for (const g of sl.parts) { const m = meshes.get(g.id), q = sl.partAt(g, t); if (m) { m.position.set(...q.p); m.rotation.x = q.pitch * deg; } }
+      const lit = !sl.cut || t < sl.tWarn || (t < sl.tCut && Math.floor(t * 14) % 3 !== 0);
+      for (const id of sl.glow || []) { const m = meshes.get(id); if (m) m.material.color.set(lit ? m.userData.color : 0x30363a); }
+      for (const gz of sl.gantries || []) { const m = meshes.get(gz.lamp); if (m) m.visible = Math.floor(t * 4) % 2 === 0; }
     }
     // Occluder fade (only in the player camera).
     const f = overview ? new Map() : fades(tl, t);
