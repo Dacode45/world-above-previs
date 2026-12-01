@@ -30,7 +30,7 @@ const back = (dir, pitch) => [-dir[0] * Math.cos(pitch), Math.sin(pitch), -dir[1
 // Arm rigs return {target, look, off (unit), len, fov}; fixed rigs return {pos, look, fov}.
 const RIGS = {
   follow(tl, t, c) {
-    const K = tl.C.camera, s = sample(tl, t), target = add(s.p, [0, K.targetHeight, 0]);
+    const K = tl.C.camera, s = sample(tl, t), target = add(s.p, [0, c.height ?? K.targetHeight, 0]); // height: lower for a slide
     return { target, look: target, off: back(heading(tl, t), (c.pitch ?? K.pitch) * deg), len: c.arm ?? K.arm, fov: c.fov ?? K.fov };
   },
   close(tl, t, c) { return RIGS.follow(tl, t, { arm: 2.6, pitch: 8, fov: 55, ...c }); },

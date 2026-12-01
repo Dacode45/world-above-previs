@@ -2,5 +2,8 @@
   { "id": "twin", "title": "Twin cylinders: the opening (tool demo)" },
   { "id": "b002", "title": "B002 Intake shaft (revision 2, grey box)" },
   { "id": "b003", "title": "B003 Falling plate (draft 1, grey box)" },
-  { "id": "b004", "title": "B004 First emergence, pipes (draft 1, grey box)" }
+  { "id": "b004", "title": "B004 First emergence, pipes (draft 1, grey box)" },
+  { "id": "b004alt", "title": "B004 First emergence, Alternate A (head house, lines on the move)" },
+  { "id": "b005", "title": "B005 Relay hall (draft 1, grey box)" },
+  { "id": "b006", "title": "B006 Structural collapse (draft 1, grey box)" }
 ]

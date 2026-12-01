@@ -127,7 +127,7 @@ function chuteCurve(s, a, C) {
   const dur = solveTime(x, L, 120), horiz = Math.sqrt(Math.max(0, L * L - drop * drop)) / L, vert = drop / L;
   const at = τ => ({ p: at3(s.p, h, x(τ) * horiz, -x(τ) * vert), yaw: yawOf(h), pose: 'slide' });
   const vEnd = Math.min(K.maxSpeed, v0 + K.accel * dur);
-  return { dur, at, end: { p: at(dur).p, h, speed: vEnd * horiz, vy: 0 } };
+  return { dur, at, end: { p: at(dur).p, h, speed: vEnd * horiz, vy: -vEnd * vert } };
 }
 
 // Pipe: rotate around the pipe axis in quarter turns. The pipe axis is in front of the body.
@@ -150,7 +150,7 @@ export const VERBS = {
     const g = C.air.gravity, vy0 = g * C.air.jumpAirtime / 2, h = turn(s.h, parseTurn(a.dir));
     return ballistic(s, h, s.speed * C.air.speedHeld, vy0, g, { landY: ctx.landY(a, s), gap: a.gap });
   },
-  DROP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir)), s.speed, Math.min(0, s.vy), C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
+  DROP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir)), a.speed ?? s.speed, Math.min(0, s.vy), C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
   WALLRUN: wallrunCurve,
   CORNER: (s, a, C) => a.wall ? wallrunCurve(s, a, C) : cornerCurve(s, a, C),
   WALLJUMP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.walljump.out, C.walljump.up, C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
@@ -164,7 +164,8 @@ export const VERBS = {
   // Pipe release: always straight away from the pipe (03A), then ballistic; TRANSFER ends at a grab after `gap`.
   DISMOUNT: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.pipe.releaseOut, C.pipe.releaseUp, C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
   TRANSFER: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.pipe.releaseOut, C.pipe.releaseUp, C.air.gravity, { gap: a.gap }),
-  WAIT: (s, a) => standCurve(s, a.dur ?? 1),
+  WAIT: (s, a) => standCurve(s, a.dur ?? 1, a.pose),
+  HANG: (s, a) => standCurve(s, a.dur ?? 0.8, 'climb'),                 // hold a pipe or ledge, no move
   RECOVER: (s, a, C) => standCurve(s, C.land.hardRecovery, 'recover'),  // hard-landing recovery
   EQUIP: (s, a) => standCurve(s, a.dur ?? 1.2, 'equip'),
 };

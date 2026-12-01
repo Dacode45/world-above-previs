@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compile } from '../src/timeline.js';
 import { check, summary } from '../src/checker.js';
-import { cal, fixture } from './load.js';
+import { cal, fixture, level } from './load.js';
 
 test('a 5.2 m gap at a run passes', () => {
   const r = check(compile(fixture('gap-pass'), cal));
@@ -62,4 +62,34 @@ test('a pipe transfer over 70% of the measured 5.34 m fails; 3.0 m passes', () =
     sentence: [{ beat: 'T', verb: 'ROTATE', dir: 'R90' }, { verb: 'TRANSFER', gap }] });
   assert.ok(check(compile(lv(4.0), cal)).some(r => r.rule === 'reach' && r.sev === 'error' && r.msg.includes('transfer')));
   assert.ok(!check(compile(lv(3.0), cal)).some(r => r.rule === 'reach'));
+});
+
+// Floor-taking rules (designs B005/B006): break the passing levels on purpose and expect the named error.
+const errs = (lv, rule) => check(compile(lv, cal)).filter(x => x.sev === 'error' && x.rule === rule);
+const edit = (id, fn) => { const lv = structuredClone(level(id)); fn(lv); return lv; };
+const geo = (lv, id) => lv.geometry.find(g => g.id === id);
+
+test('collapse: solid floor near trigger B and a late warning both fail', () => {
+  assert.deepEqual(errs(level('b005'), 'collapse'), []);
+  const near = edit('b005', lv => { geo(lv, 'B5_F4').s[2] += 7; geo(lv, 'B5_F4').p[2] += 3.5; }); // floor reaches past the panel's back edge
+  assert.ok(errs(near, 'collapse').some(e => e.msg.includes('solid floor B5_F4')), 'floor within 5 m');
+  const late = edit('b005', lv => { geo(lv, 'T_A').p[2] += 6; });
+  assert.ok(errs(late, 'collapse').some(e => e.msg.includes('warning trigger')), 'trigger A too late');
+});
+test('collapse: a short panel lets a back-jump escape onto solid floor', () => {
+  const lv = edit('b005', lv => { geo(lv, 'T_B').p[2] -= 6; });  // trigger B 3.5 m from the back edge
+  assert.ok(errs(lv, 'collapse').some(e => e.msg.startsWith('escapes the collapse')));
+});
+test('fall: without the drop-shaft walls some stick inputs miss the pile', () => {
+  assert.deepEqual(errs(level('b006'), 'fall'), []);
+  const lv = edit('b006', lv => { lv.geometry = lv.geometry.filter(g => !g.id.startsWith('B6_shaft')); });
+  assert.ok(errs(lv, 'fall').length > 0);
+});
+test('breach, hold and slick: a tall crate, a long hold and a slick wall-run each fail', () => {
+  const tall = edit('b006', lv => { lv.geometry.push({ id: 'crate', type: 'box', p: [27, 19.5, 66], s: [1, 3, 1] }, { id: 'crate2', type: 'box', p: [27, 21, 67.4], s: [1, 6, 1] }); });
+  assert.ok(errs(tall, 'breach').length === 1, 'crates chain up to the breach');
+  const hold = edit('b006', lv => { lv.sentence.find(a => a.hold).dur += 1; });
+  assert.ok(errs(hold, 'hold').length === 1);
+  const slick = edit('b005', lv => { geo(lv, 'B5_glassLrun').tag = 'slick'; });
+  assert.ok(errs(slick, 'slick').some(e => e.geo === 'B5_glassLrun'));
 });

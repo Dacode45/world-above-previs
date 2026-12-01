@@ -27,20 +27,57 @@ export function compile(level, cal) {
     const c = fn(s, a, C, ctx);
     const seg = { i, verb: a.verb, beat, action: a, t0: t, dur: Math.max(c.dur, 1e-3), at: c.at, start: s, end: c.end, air: !!c.air, info: c.info || {} };
     segments.push(seg);
-    if (a.cam) cams.push({ t, seg: i, ...(typeof a.cam === 'string' ? { rig: a.cam } : a.cam) });
+    if (a.cam) {
+      const c = { t, seg: i, ...(typeof a.cam === 'string' ? { rig: a.cam } : a.cam) };
+      cams.push(c);
+      // A held camera (a short tilt) returns to the same rig without the tilt after `hold` s.
+      if (c.hold) cams.push({ ...c, t: t + c.hold, tilt: undefined, hold: undefined, blend: c.release ?? 0.3 });
+    }
     if (a.say) for (const line of [].concat(a.say)) { const l = typeof line === 'string' ? { text: line } : line; dialogue.push({ t: t + (l.delay || 0), dur: l.dur ?? 3.5, text: l.text, seg: i, beat }); }
     if (a.breaks) breaks.push({ id: a.breaks, t, seg: i });
     if (a.checkpoint) checkpoints.push({ id: a.checkpoint, t, seg: i, p: s.p, beat });
     t += seg.dur; s = c.end;
   });
   if (!cams.length || cams[0].t > 0) cams.unshift({ t: 0, seg: 0, rig: 'follow' });
+  const pre = { level, C, geometry, segments, total: t };
+  const collapses = (level.collapses || []).map(c => collapse(pre, c, dialogue));
+  for (const c of collapses) breaks.push({ id: c.id, t: c.tDrop, seg: c.seg, collapse: true });
+  breaks.sort((a, b) => a.t - b.t);
   // Geometry that still stands at time t (a "breaks" step removes its floor from that moment).
   const after = breaks.map((b, k) => geometry.filter(g => !breaks.slice(0, k + 1).some(x => x.id === g.id)));
   const geomAt = tt => { let k = -1; breaks.forEach((b, j) => { if (b.t <= tt) k = j; }); return k < 0 ? geometry : after[k]; };
-  const tl = { level, C, cal, geometry, geomAt, segments, cams, dialogue, checkpoints, beats, breaks, total: t };
+  const tl = { level, C, cal, geometry, geomAt, segments, cams, dialogue, checkpoints, beats, breaks, collapses, total: t };
   tl.hazards = (level.hazards || []).map(h => hazard(tl, h));
   cams.sort((a, b) => a.t - b.t); dialogue.sort((a, b) => a.t - b.t);
   return tl;
+}
+
+// First time the body centre is inside a trigger volume (scan at 120 Hz, then bisect). Pure.
+function enterTime(tl, id) {
+  const trig = byId(tl.geometry, id);
+  if (!trig) throw new Error(`no trigger geometry "${id}"`);
+  const inside = t => sdist(trig, sample(tl, t).p.map((v, i) => v + (i === 1 ? tl.C.body.height / 2 : 0))) <= 0;
+  let a = 0; while (a <= tl.total && !inside(a)) a += 1 / 120;
+  if (a > tl.total) throw new Error(`the run never enters trigger "${id}"`);
+  let lo = Math.max(0, a - 1 / 120), hi = a;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (inside(m)) hi = m; else lo = m; }
+  return hi;
+}
+
+// A collapsing floor panel (design B005): trigger B fires, `delay` s later the panel drops and swings into the
+// pose of geometry `to` (the chute) over `tiltTime` s. pose(t) gives {p, pitch}. Trigger A (warn) fires the cut-off line.
+function collapse(tl, c, dialogue) {
+  const geo = byId(tl.geometry, c.id), to = byId(tl.geometry, c.to);
+  if (!geo || !to) throw new Error(`collapse ${c.id}: no geometry "${geo ? c.to : c.id}"`);
+  const tTrig = enterTime(tl, c.trigger), tDrop = tTrig + (c.delay ?? 0.15), tilt = c.tiltTime ?? 0.5, seg = segmentAt(tl, tTrig);
+  const tWarn = c.warn ? enterTime(tl, c.warn.trigger) : null;
+  if (c.warn?.say) for (const l of [].concat(c.warn.say)) // the line is cut when the floor drops
+    dialogue.push({ t: tWarn + (l.delay || 0), dur: tDrop - tWarn - (l.delay || 0), text: l.text, seg: segmentAt(tl, tWarn).i, beat: segmentAt(tl, tWarn).beat, cut: true });
+  const pose = t => {
+    const u = clamp((t - tDrop) / tilt, 0, 1), w = u * u; // falls from rest: slow start
+    return { p: geo.p.map((v, i) => v + (to.p[i] - v) * w), pitch: (geo.pitch || 0) + ((to.pitch || 0) - (geo.pitch || 0)) * w };
+  };
+  return { ...c, geo, toGeo: to, tTrig, tDrop, tWarn, tilt, seg: seg.i, beat: seg.beat, pose };
 }
 
 // A falling hazard: fires once when the body centre first enters the trigger volume, waits `delay`, then falls freely.

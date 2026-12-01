@@ -6,7 +6,7 @@ import { camera } from './camera.js';
 import { add, sub, dot, norm, cross, quatForward, deg } from './math.js';
 
 const GROUND = new Set(['RUN', 'SPRINT', 'WALK', 'PIPE', 'SLIDE', 'CHUTE', 'WAIT', 'EQUIP', 'RECOVER']);
-const WALL = new Set(['WALLRUN', 'SCRAMBLE', 'CLIMB', 'ROTATE', 'MANTLE']);
+const WALL = new Set(['WALLRUN', 'SCRAMBLE', 'CLIMB', 'ROTATE', 'MANTLE', 'HANG']);
 const STEP = 1 / 30;
 
 export function check(tl, { aspect = 4 / 3 } = {}) {
@@ -62,6 +62,7 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
       if (h > C.mantle.maxLedge) add_('error', 'mantle', seg, seg.t0, a.ledge ?? a.land, `ledge is ${h.toFixed(2)} m above the feet (limit ${C.mantle.maxLedge} m)`);
       if (h < 0) add_('error', 'mantle', seg, seg.t0, a.ledge ?? a.land, `ledge is below the feet (${h.toFixed(2)} m)`);
       const ledge = byId(G, a.ledge ?? a.land);
+      if (ledge?.tag === 'slick') add_('error', 'slick', seg, seg.t0, ledge.id, `mantle onto ${ledge.id}, a slick surface (refuses mantle)`);
       if (ledge && sdist(ledge, add(seg.start.p, [0, Math.min(h, topOf(ledge) - seg.start.p[1]) - 0.2, 0])) > C.body.radius + C.walljump.contactDist)
         add_('error', 'mantle', seg, seg.t0, ledge.id, `ledge is out of reach (${sdist(ledge, seg.start.p).toFixed(2)} m away)`);
     }
@@ -75,7 +76,9 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
       for (const u of [0.05, 0.5, 0.95]) {
         const s = seg.at(seg.dur * u), h = [Math.sin(s.yaw), Math.cos(s.yaw)], r = [-h[1] * side, h[0] * side];
         const probe = [s.p[0] + r[0] * (C.body.radius + 0.15), s.p[1] + 1, s.p[2] + r[1] * (C.body.radius + 0.15)];
-        if (!G.some(g => g.tag !== 'distant' && sdist(g, probe) < 0.2)) { add_('error', 'wallrun', seg, seg.t0 + seg.dur * u, a.wallId, `no wall on the ${a.wall === 'L' ? 'left' : 'right'}`); break; }
+        const wall = G.find(g => g.tag !== 'distant' && sdist(g, probe) < 0.2);
+        if (!wall) { add_('error', 'wallrun', seg, seg.t0 + seg.dur * u, a.wallId, `no wall on the ${a.wall === 'L' ? 'left' : 'right'}`); break; }
+        if (wall.tag === 'slick') { add_('error', 'slick', seg, seg.t0 + seg.dur * u, wall.id, `wall-run on ${wall.id}, a slick wall (refuses wall-run)`); break; }
       }
     }
 
@@ -96,7 +99,9 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
     }
     if ((seg.verb === 'WALLJUMP' || seg.verb === 'ZIGZAG') && a.gap != null) {
       const wallAt = add(seg.end.p, [seg.end.h[0] * C.body.radius, 1, seg.end.h[1] * C.body.radius]);
-      if (!G.some(g => g.tag !== 'distant' && sdist(g, wallAt) < C.walljump.contactDist)) add_('error', 'grab', seg, tEnd, null, `no wall within ${C.walljump.contactDist} m at the end of the walljump`);
+      const wall = G.find(g => g.tag !== 'distant' && sdist(g, wallAt) < C.walljump.contactDist);
+      if (!wall) add_('error', 'grab', seg, tEnd, null, `no wall within ${C.walljump.contactDist} m at the end of the walljump`);
+      else if (wall.tag === 'slick') add_('error', 'slick', seg, tEnd, wall.id, `wall-jump off ${wall.id}, a slick wall (refuses wall-jump)`);
     }
 
     // Capsule against the geometry (contact allowed up to `penetration`).
@@ -126,6 +131,10 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
   }
 
   for (const h of tl.hazards || []) hazardRules(tl, h, add_);
+  for (const c of tl.collapses || []) collapseRules(tl, c, add_);
+  if (tl.level.falls) fallRules(tl, tl.level.falls, add_);
+  holdRule(tl, add_);
+  if (tl.level.breach) breachRule(tl, tl.level.breach, add_);
   return out.sort((x, y) => x.t - y.t);
 }
 
@@ -182,3 +191,177 @@ function hazardRules(tl, h, add_) {
 }
 
 export const summary = report => ({ errors: report.filter(r => r.sev === 'error').length, warnings: report.filter(r => r.sev === 'warning').length });
+
+// ---- Rules for taking the floor away (design B005, B006) ----
+
+// Simulate one player input from state {p, v} until the feet land on a solid top (or fall below `floorY`).
+// The stick steers the horizontal velocity toward `dir` (unit, or null = released) at top speed with the
+// engine's air acceleration (rules.airAccel, from code, not measured). Walls stop horizontal motion.
+export function simulateFall(G, C, p0, v0, dir, { floorY = -50, maxT = 8 } = {}) {
+  const dt = 1 / 120, g = C.air.gravity, dvMax = C.rules.airAccel * dt;
+  let p = [...p0], v = [...v0], peak = p0[1];
+  // Geometry the body already touches at the start (the takeoff surface) does not block it.
+  const r = C.body.radius, pen = C.rules.penetration, hs = [r, C.body.height / 2, C.body.height - r];
+  // Deepest contact of the body capsule at q: {g, c (sphere centre), o (overlap)}.
+  const worst = q => {
+    let w = null;
+    for (const g of G) if (solid(g)) for (const h of hs) {
+      const c = [q[0], q[1] + h, q[2]], o = r - sdist(g, c);
+      if (o > pen && (!w || o > w.o)) w = { g, c, o };
+    }
+    return w;
+  };
+  const normal = (g, c) => { const e = 1e-3, n = [0, 1, 2].map(i => { const a = [...c], b = [...c]; a[i] += e; b[i] -= e; return sdist(g, a) - sdist(g, b); }); return norm(n); };
+  for (let t = 0; t < maxT; t += dt) {
+    if (dir) { // constant air acceleration toward the stick velocity (top speed)
+      const dx = dir[0] * C.run.topSpeed - v[0], dz = dir[1] * C.run.topSpeed - v[2], m = Math.hypot(dx, dz);
+      if (m > 1e-9) { const k = Math.min(1, dvMax / m); v[0] += dx * k; v[2] += dz * k; }
+    }
+    v[1] -= g * dt;
+    let q = [p[0] + v[0] * dt, p[1] + v[1] * dt, p[2] + v[2] * dt];
+    const sup = v[1] < 0 && supportAt(G, q, 0.2);
+    if (sup) return { land: sup.id, p: q, t, drop: peak - q[1] };
+    const w = worst(q);
+    if (w) { // slide along the surface: drop the velocity into it, then push the body out
+      const n = normal(w.g, w.c), vn = dot(v, n);
+      if (n[1] > 0.5) return { land: w.g.id, p: q, t, drop: peak - q[1] }; // touched a walkable top: landed
+      if (vn < 0) v = v.map((x, i) => x - vn * n[i]);
+      q = p.map((x, i) => x + v[i] * dt + n[i] * (w.o - pen / 2));
+      if (worst(q)) { q = [...p]; v = [0, Math.min(v[1], 0), 0]; }
+    }
+    p = q; peak = Math.max(peak, p[1]);
+    if (p[1] < floorY) return { land: null, p, t, drop: peak - p[1] };
+  }
+  return { land: null, p, t: maxT, drop: peak - p[1] };
+}
+
+const DIRS = { F: 0, FL: -45, L: -90, BL: -135, B: 180, BR: 135, R: 90, FR: 45 };
+const steer = (h, a) => { const r = a * deg, c = Math.cos(r), s = Math.sin(r); return [h[0] * c - h[1] * s, h[0] * s + h[1] * c]; };
+const P = p => `(${p.map(x => x.toFixed(1)).join(', ')})`;
+
+// Collapse fairness (design B005).
+function collapseRules(tl, c, add_) {
+  const C = tl.C, R = C.rules, seg = tl.segments[c.seg], G = tl.geometry, at = t => segmentAt(tl, t);
+  const s0 = sample(tl, c.tTrig), h = [Math.sin(s0.yaw), Math.cos(s0.yaw)];
+  // 1. No solid floor other than the panel within collapseEdge of trigger B, in 16 directions (walls stop the search).
+  for (let k = 0; k < 16; k++) {
+    const d = steer(h, k * 22.5);
+    for (let r = 0.1; r <= R.collapseEdge; r += 0.1) {
+      const q = [s0.p[0] + d[0] * r, s0.p[1], s0.p[2] + d[1] * r];
+      if (capsuleHit(G, add(q, [0, 0.2, 0]), C.body.radius, C.body.height, [c.id, c.to])) break; // a wall (feet lifted clear of the floor)
+      const sup = supportAt(G.filter(g => g.id !== c.id && g.id !== c.to), q);
+      if (sup) { add_('error', 'collapse', seg, c.tTrig, sup.id, `solid floor ${sup.id} is ${r.toFixed(1)} m from trigger ${c.trigger} (needs ≥ ${R.collapseEdge} m)`); break; }
+    }
+  }
+  // 2. The warning (trigger A) fires early enough at sprint pace.
+  if (c.tWarn != null) {
+    const lead = c.tTrig - c.tWarn;
+    add_(lead < R.collapseLead ? 'error' : 'info', 'collapse', at(c.tWarn), c.tWarn, c.warn.trigger, `warning trigger ${c.warn.trigger} fires ${lead.toFixed(2)} s before ${c.trigger} at the perfect pace (needs ≥ ${R.collapseLead} s)`);
+  }
+  // 3. The drop does not depend on speed: a trigger volume and a fixed delay. A walker gets the same collapse.
+  add_('info', 'collapse', seg, c.tTrig, c.trigger, `${c.trigger} fires at t=${c.tTrig.toFixed(2)} s; ${c.id} drops ${(c.tDrop - c.tTrig).toFixed(2)} s later at any speed (volume trigger, fixed delay)`);
+  // 4. Every way off the panel lands in the chute: inputs from trigger B to the drop, then fall or jump.
+  const Gd = G.filter(g => g.id !== c.id), floorY = Math.min(...tl.segments.map(x => x.end.p[1])) - 30, lands = c.lands || [c.to];
+  const tc = C.run.accelTime90 / Math.LN10, dt = c.tDrop - c.tTrig, e = Math.exp(-dt / tc);
+  const starts = [{ who: 'perfect run', v: [s0.v[0], s0.v[2]] }, { who: 'walker', v: [h[0] * C.run.walkSpeed, h[1] * C.run.walkSpeed] }];
+  const bad = [], seen = [];
+  for (const st of starts) for (const [name, ang] of [['released', null], ...Object.entries(DIRS)]) for (const jump of [false, true]) {
+    // Ground run model on the panel: v -> target exponentially; position is its integral.
+    const tv = ang == null ? [0, 0] : steer(h, ang).map(x => x * C.run.topSpeed);
+    const v = st.v.map((x, i) => tv[i] + (x - tv[i]) * e), dp = st.v.map((x, i) => tv[i] * dt + (x - tv[i]) * tc * (1 - e));
+    const p = [s0.p[0] + dp[0], s0.p[1], s0.p[2] + dp[1]], vy = jump ? C.air.gravity * C.air.jumpAirtime / 2 : 0;
+    const r = simulateFall(Gd, C, p, [v[0], vy, v[1]], ang == null ? null : steer(h, ang), { floorY });
+    seen.push(r);
+    if (!lands.includes(r.land)) bad.push(`${st.who}, stick ${name}${jump ? ', jump' : ''}: ${r.land ? `lands on ${r.land}` : 'falls into the void'} at ${P(r.p)}`);
+  }
+  // Wall-run from the panel along each side wall (perfect-run speed), then fall when it ends or meets a wall.
+  for (const side of [-1, 1]) {
+    const right = [-h[1] * side, h[0] * side];
+    let p = null;
+    for (let r = 0; r < 4; r += 0.05) {
+      const q = [s0.p[0] + right[0] * r, s0.p[1] + 0.5, s0.p[2] + right[1] * r];
+      if (capsuleHit(G, q, C.body.radius + 0.05, C.body.height, [c.id, c.to])) break;
+      p = q;
+    }
+    if (!p || Math.hypot(p[0] - s0.p[0], p[2] - s0.p[2]) > 3.9) continue; // no wall on this side
+    const v0 = Math.hypot(s0.v[0], s0.v[2]), W = C.wallrun;
+    let q = p;
+    for (let t = 0; t < W.limit; t += 1 / 60) {
+      const sp = v0 * (1 - W.decayK * Math.pow(t / W.limit, W.decayP)), n = [q[0] + h[0] * sp / 60, p[1] - W.gravityStart * t * t / 2, q[2] + h[1] * sp / 60];
+      if (capsuleHit(Gd, n, C.body.radius, C.body.height)) break;
+      q = n;
+    }
+    const r = simulateFall(Gd, C, q, [0, 0, 0], null, { floorY });
+    seen.push(r);
+    if (!lands.includes(r.land)) bad.push(`wall-run on the ${side < 0 ? 'left' : 'right'} wall: ${r.land ? `lands on ${r.land}` : 'falls into the void'} at ${P(r.p)}`);
+  }
+  for (const b of bad) add_('error', 'collapse', seg, c.tDrop, null, `escapes the collapse: ${b}`);
+  const ok = seen.filter(r => lands.includes(r.land)), drops = ok.map(r => r.drop);
+  if (ok.length) add_('info', 'collapse', seg, c.tDrop, lands.join(', '), `${ok.length} of ${seen.length} simulated inputs (stick 8 ways or released, with and without a jump, perfect run and walker, wall-run on each side) land in ${lands.join(' / ')}; drops ${Math.min(...drops).toFixed(1)}–${Math.max(...drops).toFixed(1)} m`);
+}
+
+// Fall fairness (design B006): from the end of step `from`, every stick input (8 ways or released, with and without a
+// jump) lands on one of `lands`, and the last drop is at most softDrop. The perfect run's own landing must be there too.
+function fallRules(tl, f, add_) {
+  const C = tl.C, seg = tl.segments[f.from], t = seg.t0 + seg.dur, s0 = sample(tl, t - 1e-3), G = tl.geometry.filter(g => !(f.ignore || []).includes(g.id));
+  const h = [seg.end.h[0], seg.end.h[1]], floorY = s0.p[1] - 40, bad = [], ok = [], again = [];
+  for (const [name, ang] of [['released', null], ...Object.entries(DIRS)]) for (const jump of [false, true]) {
+    const v = [s0.v[0], s0.v[1] + (jump ? C.air.gravity * C.air.jumpAirtime / 2 : 0), s0.v[2]];
+    const r = simulateFall(G, C, add(s0.p, [0, 0.06, 0]), v, ang == null ? null : steer(h, ang), { floorY }), what = `stick ${name}${jump ? ', jump' : ''}`;
+    if ((f.again || []).includes(r.land)) { again.push(what); continue; }
+    if (!f.lands.includes(r.land)) bad.push(`${what}: ${r.land ? `lands on ${r.land}` : 'falls into the void'} at ${P(r.p)}`);
+    else { ok.push(r); if (r.drop > C.rules.softDrop) bad.push(`${what}: drops ${r.drop.toFixed(1)} m onto ${r.land} (soft limit ${C.rules.softDrop} m)`); }
+  }
+  for (const b of bad) add_('error', 'fall', seg, t, null, b);
+  if (again.length) add_('info', 'fall', seg, t, f.again.join(', '), `${again.join('; ')}: back onto ${f.again.join(' / ')}, which slides out again`);
+  if (ok.length) add_('info', 'fall', seg, t, f.lands.join(', '), `${ok.length} of 18 stick inputs at the end of step ${f.from} land on ${f.lands.join(' / ')}: x ${Math.min(...ok.map(r => r.p[0])).toFixed(1)}…${Math.max(...ok.map(r => r.p[0])).toFixed(1)}, z ${Math.min(...ok.map(r => r.p[2])).toFixed(1)}…${Math.max(...ok.map(r => r.p[2])).toFixed(1)}, drops up to ${Math.max(...ok.map(r => r.drop)).toFixed(1)} m`);
+  // The perfect run's landing after step `from`.
+  const land = tl.segments.find(x => x.i > f.from && x.air && GROUND.has(tl.segments[x.i + 1]?.verb));
+  if (land) {
+    const sup = supportAt(tl.geometry, land.end.p);
+    if (!sup || !f.lands.includes(sup.id)) add_('error', 'fall', land, land.t0 + land.dur, sup?.id ?? null, `the perfect run lands on ${sup?.id ?? 'nothing'}, not on ${f.lands.join(' / ')}`);
+    const top = Math.max(...tl.segments.filter(x => x.i > f.from && x.i <= land.i).map(x => Math.max(x.start.p[1], x.end.p[1])));
+    if (top - land.end.p[1] > C.rules.softDrop) add_('error', 'fall', land, land.t0, sup?.id ?? null, `the perfect run drops ${(top - land.end.p[1]).toFixed(1)} m (soft limit ${C.rules.softDrop} m)`);
+  }
+}
+
+// Held down: consecutive steps marked `hold` (no control) last at most maxHold.
+function holdRule(tl, add_) {
+  const R = tl.C.rules; let run = null;
+  const flush = () => {
+    if (!run) return;
+    const len = run.t1 - run.seg.t0;
+    add_(len > R.maxHold ? 'error' : 'info', 'hold', run.seg, run.seg.t0, null, `player held down ${len.toFixed(1)} s after impact (limit ${R.maxHold} s)`);
+    run = null;
+  };
+  for (const seg of tl.segments) {
+    if (seg.action.hold) { run ??= { seg }; run.t1 = seg.t0 + seg.dur; } else flush();
+  }
+  flush();
+}
+
+// Breach out of reach (design B006): climb from `from` to every solid box whose lowest top point is within
+// jump + mantle of a reached top; slick boxes refuse the mantle. The highest reach must stay `breachMargin` below the rim.
+function breachRule(tl, b, add_) {
+  const C = tl.C, reach = C.air.jumpHeight + C.mantle.maxLedge, G = tl.geometry.filter(g => solid(g) && g.type === 'box' && g.tag !== 'slick');
+  const tops = g => { // lowest and highest point of the top face (pitched boxes slope)
+    const a = (g.pitch || 0) * deg, ys = [-1, 1].map(w => g.p[1] + Math.cos(a) * g.s[1] / 2 + Math.sin(a) * w * g.s[2] / 2);
+    return [Math.min(...ys), Math.max(...ys)];
+  };
+  // Horizontal gap between two boxes' footprints (axis-aligned bound of the rotated box).
+  const foot = g => { const a = (g.yaw || 0) * deg, ex = Math.abs(Math.cos(a)) * g.s[0] / 2 + Math.abs(Math.sin(a)) * g.s[2] / 2, ez = Math.abs(Math.sin(a)) * g.s[0] / 2 + Math.abs(Math.cos(a)) * g.s[2] / 2 * Math.cos((g.pitch || 0) * deg); return [g.p[0] - ex, g.p[0] + ex, g.p[2] - ez, g.p[2] + ez]; };
+  const gapH = (a, c) => { const A = foot(a), B = foot(c); return Math.hypot(Math.max(0, A[0] - B[1], B[0] - A[1]), Math.max(0, A[2] - B[3], B[2] - A[3])); };
+  // Up onto a higher top: from right beside it (jump + mantle). Down or level: a running jump away.
+  const jumpFar = C.run.topSpeed * C.air.jumpAirtime, start = byId(tl.geometry, b.from), got = new Map([[start.id, tops(start)[1]]]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const g of G) if (!got.has(g.id) && tops(g)[0] < b.rim && [...got].some(([id, y]) => {
+      const d = gapH(byId(tl.geometry, id), g);
+      return tops(g)[0] <= y ? d <= jumpFar : tops(g)[0] <= y + reach && d <= C.mantle.overDist + C.body.radius;
+    })) { got.set(g.id, tops(g)[1]); grew = true; }
+  }
+  let best = start.id; for (const [id, y] of got) if (y > got.get(best)) best = id;
+  const top = got.get(best), gap = b.rim - (top + reach), seg = tl.segments[tl.segments.length - 1];
+  add_(gap < C.rules.breachMargin ? 'error' : 'info', 'breach', seg, seg.t0, best,
+    `highest reachable top: ${best} at y ${top.toFixed(2)}; jump + mantle reach y ${(top + reach).toFixed(2)}, ${gap.toFixed(2)} m short of the breach rim y ${b.rim} (needs ≥ ${C.rules.breachMargin} m). Reachable: ${[...got.keys()].join(', ')}`);
+}

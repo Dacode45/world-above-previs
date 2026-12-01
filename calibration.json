@@ -76,7 +76,13 @@
     "edgeWarn":   { "value": 0.5,  "unit": "m",   "status": "provisional","src": "landing closer than this to an edge warns" },
     "penetration":{ "value": 0.05, "unit": "m",   "status": "provisional","src": "capsule overlap allowed before error" },
     "hazardClear":{ "value": 1.5,  "unit": "m",   "status": "provisional","src": "design B003 fairness: a falling hazard clears the perfect run by this much" },
-    "hazardLag":  { "value": 0.5,  "unit": "s",   "status": "provisional","src": "design B003 fairness: a player this much slower than the perfect run must still clear" }
+    "hazardLag":  { "value": 0.5,  "unit": "s",   "status": "provisional","src": "design B003 fairness: a player this much slower than the perfect run must still clear" },
+    "collapseEdge":{ "value": 5.0, "unit": "m",   "status": "design",     "src": "design B005 fairness: no solid floor within this distance of collapse trigger B (0.5 s at 10.1 m/s)" },
+    "collapseLead":{ "value": 1.5, "unit": "s",   "status": "design",     "src": "design B005 fairness: warning trigger A fires at least this long before B at sprint pace" },
+    "softDrop":   { "value": 6.0,  "unit": "m",   "status": "design",     "src": "design B006: the last drop onto the soft pile is at most this high" },
+    "maxHold":    { "value": 8.0,  "unit": "s",   "status": "design",     "src": "design B006 fairness: the player is held down at most this long after impact" },
+    "breachMargin":{ "value": 3.0, "unit": "m",   "status": "design",     "src": "design B006 fairness: jump plus mantle from any reachable surface stays this far short of the breach rim" },
+    "airAccel":   { "value": 14,   "unit": "m/s2","status": "code",       "src": "world-above/design/horizon-state.md: air steering airAccel 14 toward the stick, cap about 10 m/s (B-013). Not measured; the fall simulations use it" }
   },
   "camera": {
     "arm":        { "value": 5.0,  "unit": "m",   "status": "provisional","src": "handoff section 6" },

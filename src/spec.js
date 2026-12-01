@@ -46,6 +46,16 @@ export function specMarkdown(tl, report) {
         clear ? clear.msg.replace(/^.*Clearance: /, '') : '', h.note || '']);
     }
   }
+  if (tl.collapses.length) {
+    out.push('', '## Collapses', '', 'Floor panel: fires once when the body centre enters trigger volume B, waits the delay, then drops and swings into the chute pose. It does not kill. Trigger A starts the warning line, which the drop cuts.', '');
+    row(['Panel', 'Trigger B (volume)', 'B fires (s)', 'Drop (s)', 'Swing (s)', 'Chute pose', 'Trigger A', 'A fires (s)', 'Notes']); row(Array(9).fill('---'));
+    for (const c of tl.collapses) {
+      const tb = tl.geometry.find(g => g.id === c.trigger), ta = c.warn && tl.geometry.find(g => g.id === c.warn.trigger), to = c.toGeo;
+      row([`\`${c.id}\``, `\`${c.trigger}\` ${P(tb.p)}, size ${P(tb.s)}`, f(c.tTrig), f(c.tDrop), f(c.tilt), `\`${to.id}\` ${P(to.p)}, pitch ${to.pitch || 0}°`, ta ? `\`${ta.id}\` ${P(ta.p)}, size ${P(ta.s)}` : '', c.tWarn != null ? f(c.tWarn) : '', c.note || '']);
+    }
+  }
+  const rules = report.filter(r => r.sev === 'info' && ['collapse', 'fall', 'hold', 'breach'].includes(r.rule));
+  if (rules.length) { out.push('', 'Fairness checks (from the design):'); for (const r of rules) out.push(`- ${r.rule}: ${r.msg}`); }
   if (L.sightlines?.length) { out.push('', 'Sightlines (the camera must show these):'); for (const v of L.sightlines) out.push(`- ${v.id} at ${P(v.p)}, from the start of step ${v.step}.`); }
 
   out.push('', '## Route (the perfect run)', '');
@@ -57,9 +67,9 @@ export function specMarkdown(tl, report) {
   }
 
   out.push('', '## Mechanics used (from calibration.json)', '');
-  const used = new Set(tl.segments.map(s => s.verb)); if (tl.hazards.length) used.add('HAZARD');
+  const used = new Set(tl.segments.map(s => s.verb)); if (tl.hazards.length) used.add('HAZARD'); if (tl.collapses.length || L.falls) used.add('FALLS');
   const groups = { run: ['RUN', 'SPRINT', 'WALK', 'PIPE'], air: ['JUMP', 'DROP', 'WALLJUMP', 'ZIGZAG', 'CORNER', 'DISMOUNT', 'TRANSFER'], wallrun: ['WALLRUN'], walljump: ['WALLJUMP', 'ZIGZAG'],
-    scramble: ['SCRAMBLE'], mantle: ['MANTLE'], slide: ['SLIDE'], chute: ['CHUTE'], land: ['RECOVER'], hazard: ['HAZARD'], pipe: ['CLIMB', 'ROTATE', 'DISMOUNT', 'TRANSFER'] };
+    scramble: ['SCRAMBLE'], mantle: ['MANTLE'], slide: ['SLIDE'], chute: ['CHUTE'], land: ['RECOVER'], hazard: ['HAZARD'], rules: ['FALLS'], pipe: ['CLIMB', 'ROTATE', 'DISMOUNT', 'TRANSFER'] };
   row(['Value', 'Number', 'Status', 'Source']); row(['---', '---', '---', '---']);
   for (const [grp, verbs] of Object.entries(groups)) if (verbs.some(v => used.has(v)))
     for (const [k, v] of Object.entries(C[grp])) if (!k.startsWith('expect')) row([`${grp}.${k}`, `${v.value} ${v.unit}`, v.status, v.src]);
