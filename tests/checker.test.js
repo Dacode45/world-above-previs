@@ -112,3 +112,15 @@ test('sled: no lip, a low gantry, no crouch, a late trigger A, a hard start and 
   const open = edit('b005', lv => { lv.geometry = lv.geometry.filter(g => !g.id.startsWith('B5_par')); });
   assert.ok(errs(open, 'sled').some(e => e.msg.startsWith('escapes the power cut')), 'a side jump escapes onto the roof');
 });
+test('a pipe climb stops topGap under the pipe top, and a pipe has no mantle exit', () => {
+  const lv = h => ({
+    id: 'x', start: { p: [0, 0, 0] },
+    geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [4, 1, 4] }, { id: 'P', type: 'pipe', a: [0, 0, 0.7], b: [0, 6, 0.7], r: 0.35 }],
+    sentence: [{ beat: 'T', verb: 'CLIMB', height: h, pipe: 'P' }, { verb: 'DISMOUNT', land: 'F' }],
+  });
+  const climb = r => r.filter(x => x.rule === 'climb');
+  assert.deepEqual(climb(check(compile(lv(5 - cal.pipe.topGap), cal))), []);
+  assert.ok(climb(check(compile(lv(5.5), cal))).some(x => x.geo === 'P' && x.msg.includes('stops them')));
+  const m = lv(3); m.sentence[1] = { verb: 'MANTLE', ledge: 'F' };
+  assert.ok(climb(check(compile(m, cal))).some(x => x.msg.includes('no pipe-top mantle')));
+});

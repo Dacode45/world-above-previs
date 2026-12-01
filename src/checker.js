@@ -57,6 +57,13 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
     }
 
     // Mantle height and ledge reach.
+    // Pipe climb: the game stops the feet `topGap` under the pipe top, and a pipe has no mantle exit (only a release).
+    if (seg.verb === 'CLIMB') {
+      const pipe = byId(G, a.pipe), top = pipe && Math.max(pipe.a[1], pipe.b[1]) - C.pipe.topGap;
+      if (pipe && seg.end.p[1] > top + 1e-6) add_('error', 'climb', seg, tEnd, pipe.id, `climb ends with the feet at ${seg.end.p[1].toFixed(2)} m; the game stops them at ${top.toFixed(2)} m (${C.pipe.topGap} m under the pipe top)`);
+    }
+    if (seg.verb === 'MANTLE' && ['CLIMB', 'ROTATE', 'HANG'].includes(S[seg.i - 1]?.verb))
+      add_('error', 'climb', seg, seg.t0, a.ledge, `mantle straight from a pipe: the game has no pipe-top mantle, the only exit is a release (DISMOUNT)`);
     if (seg.verb === 'MANTLE') {
       const h = seg.info.height;
       if (h > C.mantle.maxLedge) add_('error', 'mantle', seg, seg.t0, a.ledge ?? a.land, `ledge is ${h.toFixed(2)} m above the feet (limit ${C.mantle.maxLedge} m)`);
