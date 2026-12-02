@@ -104,7 +104,7 @@ function riseCurve(s, vy0, g, dur, pose) {
 
 // Mantle (036g), by ledge height dh over the feet: waist-high vault in one move; chest-high catch, pull-up, step-over;
 // high adds a scramble (ease-out) up to ledge - catchBelow first. The catch dips and comes back up.
-// Exit speed is a share of the entry speed `vIn`: the run speed before the jump or the wall contact.
+// Exit speed is a share of the entry speed `vIn`: the speed on the last grounded frame (ParkourController lastGroundH).
 const EASE = { out: u => 1 - (1 - u) * (1 - u), smooth: u => u * u * (3 - 2 * u), lin: u => u };
 function mantleCurve(s, a, C, landY) {
   const M = C.mantle, dh = landY - s.p[1], vIn = s.vIn ?? s.speed;
@@ -182,15 +182,13 @@ export const VERBS = {
   PIPE: (s, a, C) => runCurve(s, a, C, Math.max(s.speed, 1)),          // run along the top of a pipe or beam, speed held
   JUMP: (s, a, C, ctx) => {
     const g = C.air.gravity, vy0 = g * C.air.jumpAirtime / 2, h = turn(s.h, parseTurn(a.dir));
-    const b = ballistic(s, h, s.speed * C.air.speedHeld, vy0, g, { landY: ctx.landY(a, s), gap: a.gap });
-    b.end.vIn = s.speed;   // a mantle after the jump scales its exit by the run-up speed
-    return b;
+    return ballistic(s, h, s.speed * C.air.speedHeld, vy0, g, { landY: ctx.landY(a, s), gap: a.gap });
   },
   DROP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir)), a.speed ?? s.speed, Math.min(0, s.vy), C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
   WALLRUN: wallrunCurve,
   CORNER: (s, a, C) => a.wall ? wallrunCurve(s, a, C) : cornerCurve(s, a, C),
   WALLJUMP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.walljump.out, C.walljump.up, C.air.ctlGravity, { landY: ctx.landY(a, s), gap: a.gap }),
-  SCRAMBLE: (s, a, C) => { const g = C.air.ctlGravity, v = C.scramble.up, r = riseCurve(s, v, g, a.dur ?? v / g, 'scramble'); r.end.vIn = s.vIn ?? s.speed; return r; },
+  SCRAMBLE: (s, a, C) => { const g = C.air.ctlGravity, v = C.scramble.up; return riseCurve(s, v, g, a.dur ?? v / g, 'scramble'); },
   MANTLE: (s, a, C, ctx) => mantleCurve(s, a, C, ctx.landY(a, s)),
   SLIDE: slideCurve,
   CHUTE: chuteCurve,
@@ -210,3 +208,5 @@ export const VERBS = {
   RIDE: (s, a, C, ctx) => ctx.ride(s, a),                             // stand on a moving sled (timeline.js)
 };
 VERBS.ZIGZAG = VERBS.WALLJUMP;
+// Verbs that keep the feet on the ground. After any other verb the game still uses the last grounded speed (lastGroundH).
+export const GROUNDED = new Set(['RUN', 'SPRINT', 'WALK', 'PIPE', 'SLIDE', 'MANTLE', 'WAIT', 'RECOVER', 'EQUIP', 'RIDE']);

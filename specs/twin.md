@@ -1,6 +1,6 @@
 # Studio spec: Twin cylinders: the opening (tool demo) (`twin`)
 
-Status: draft: tool demo, not an approved section. Units: metres, Y up. Tower A axis at (0, 0), tower B axis at (41.5, -11.7). Perfect run: 31.35 s.
+Status: draft: tool demo, not an approved section. Units: metres, Y up. Tower A axis at (0, 0), tower B axis at (41.5, -11.7). Perfect run: 31.31 s.
 Checker: **0 errors, 1 warnings**. Numbers from `calibration.json` (CALIBRATION.md as of 2026-11-30 (03B repeat pass)).
 
 ## Traversal sentence
@@ -14,10 +14,10 @@ Checker: **0 errors, 1 warnings**. Numbers from `calibration.json` (CALIBRATION.
 | B001 | Awakening | Intake | 0.00 |
 | B002 | Intake ascent | Intake | 0.69 |
 | B003 | Emergency transfer | Intake | 10.38 |
-| B004 | Vista | Roof | 16.14 |
-| B005 | Relay bridge | Roof | 17.94 |
-| B006 | Collapse | Second cylinder | 21.19 |
-| B007 | Maintenance bay | Second cylinder | 29.04 |
+| B004 | Vista | Roof | 16.12 |
+| B005 | Relay bridge | Roof | 17.91 |
+| B006 | Collapse | Second cylinder | 21.15 |
+| B007 | Maintenance bay | Second cylinder | 29.01 |
 
 ## Geometry
 
@@ -49,7 +49,7 @@ Box: centre and full size. Yaw turns about +Y; pitch then tilts the long (local 
 | X_viaduct | Viaduct (distant) | box | (60.00, 10.00, -90.00) | (160.00, 3.00, 5.00) |  | 11.50 | distant |
 
 Scripted breaks:
-- `B_collapse` falls away at t = 22.48 s (step 27).
+- `B_collapse` falls away at t = 22.44 s (step 27).
 
 ## Route (the perfect run)
 
@@ -76,17 +76,17 @@ Scripted breaks:
 | 18 | B003 | ZIGZAG | B/U | 13.58 | 0.51 | (-4.98, 22.22, -5.10) | (-4.98, 25.38, -8.40) | 6.5 → 6.5 | gap 3.3 m |
 | 19 | B003 | ZIGZAG | B/U | 14.09 | 0.51 | (-4.98, 25.38, -8.40) | (-4.98, 28.54, -5.10) | 6.5 → 6.5 | gap 3.3 m |
 | 20 | B003 | ZIGZAG | B/U | 14.59 | 0.51 | (-4.98, 28.54, -5.10) | (-4.98, 31.70, -8.40) | 6.5 → 6.5 | gap 3.3 m |
-| 21 | B003 | MANTLE | F | 15.10 | 0.70 | (-4.98, 31.70, -8.40) | (-4.98, 33.00, -9.20) | 6.5 → 4.5 | ledge A_slotS; mantle 1.30 m (chest) |
-| 22 | B003 | RUN | F | 15.80 | 0.34 | (-4.98, 33.00, -9.20) | (-4.98, 33.00, -11.70) | 4.5 → 9.1 |  |
-| 23 | B004 | WALK | R90 | 16.14 | 1.81 | (-4.98, 33.00, -11.70) | (0.02, 33.00, -11.70) | 9.1 → 2.0 |  |
-| 24 | B005 | SPRINT | F | 17.94 | 2.53 | (0.02, 33.00, -11.70) | (24.02, 33.00, -11.70) | 2.0 → 10.1 |  |
-| 25 | B005 | RUN | F | 20.48 | 0.71 | (24.02, 33.00, -11.70) | (28.02, 33.00, -11.70) | 10.1 → 4.2 |  |
-| 26 | B006 | WALK | F | 21.19 | 1.29 | (28.02, 33.00, -11.70) | (31.02, 33.00, -11.70) | 4.2 → 2.0 |  |
-| 27 | B006 | DROP | F | 22.48 | 1.69 | (31.02, 33.00, -11.70) | (34.41, 23.00, -11.70) | 2.0 → 2.0 | land 23 |
-| 28 | B006 | CHUTE | F | 24.17 | 3.71 | (34.41, 23.00, -11.70) | (48.46, 16.00, -11.70) | 2.0 → 5.8 |  |
-| 29 | B006 | RUN | L90 | 27.88 | 1.16 | (48.46, 16.00, -11.70) | (48.46, 16.00, -16.70) | 5.8 → 4.0 |  |
-| 30 | B007 | WALK | F | 29.04 | 0.81 | (48.46, 16.00, -16.70) | (48.46, 16.00, -18.70) | 4.0 → 2.0 |  |
-| 31 | B007 | EQUIP | F | 29.85 | 1.50 | (48.46, 16.00, -18.70) | (48.46, 16.00, -18.70) | 2.0 → 0.0 |  |
+| 21 | B003 | MANTLE | F | 15.10 | 0.70 | (-4.98, 31.70, -8.40) | (-4.98, 33.00, -9.20) | 6.5 → 5.8 | ledge A_slotS; mantle 1.30 m (chest) |
+| 22 | B003 | RUN | F | 15.80 | 0.31 | (-4.98, 33.00, -9.20) | (-4.98, 33.00, -11.70) | 5.8 → 9.2 |  |
+| 23 | B004 | WALK | R90 | 16.12 | 1.79 | (-4.98, 33.00, -11.70) | (0.02, 33.00, -11.70) | 9.2 → 2.0 |  |
+| 24 | B005 | SPRINT | F | 17.91 | 2.53 | (0.02, 33.00, -11.70) | (24.02, 33.00, -11.70) | 2.0 → 10.1 |  |
+| 25 | B005 | RUN | F | 20.44 | 0.71 | (24.02, 33.00, -11.70) | (28.02, 33.00, -11.70) | 10.1 → 4.2 |  |
+| 26 | B006 | WALK | F | 21.15 | 1.29 | (28.02, 33.00, -11.70) | (31.02, 33.00, -11.70) | 4.2 → 2.0 |  |
+| 27 | B006 | DROP | F | 22.44 | 1.69 | (31.02, 33.00, -11.70) | (34.41, 23.00, -11.70) | 2.0 → 2.0 | land 23 |
+| 28 | B006 | CHUTE | F | 24.13 | 3.71 | (34.41, 23.00, -11.70) | (48.46, 16.00, -11.70) | 2.0 → 5.8 |  |
+| 29 | B006 | RUN | L90 | 27.84 | 1.16 | (48.46, 16.00, -11.70) | (48.46, 16.00, -16.70) | 5.8 → 4.0 |  |
+| 30 | B007 | WALK | F | 29.01 | 0.81 | (48.46, 16.00, -16.70) | (48.46, 16.00, -18.70) | 4.0 → 2.0 |  |
+| 31 | B007 | EQUIP | F | 29.81 | 1.50 | (48.46, 16.00, -18.70) | (48.46, 16.00, -18.70) | 2.0 → 0.0 |  |
 
 ## Mechanics used (from calibration.json)
 
@@ -113,7 +113,7 @@ Scripted breaks:
 | walljump.buffer | 0.2 s | measured | 03A wallJumpBuffer |
 | walljump.contactDist | 0.6 m | measured | fires within 0.6 m of the wall |
 | scramble.up | 6.2 m/s | provisional | configured; P02 peaks +2.9..+3.35 m agree with gravity 7 |
-| mantle.maxLedge | 2.3 m | measured | mantle ledge <= 2.3 m above feet |
+| mantle.maxLedge | 3.8 m | measured | 809d1ab CLIMB_SCRAMBLE_REACH: ledge top <= 3.8 m above the feet (the wall-continues check is 4.4 m); CALIBRATION.md still says 2.3. Draft 036i (B-220) will need a Jump or scramble for a ledge over 1.6 m from a grounded run |
 | mantle.vaultMax | 1 m | measured | 036g: ledge 0.5-1.0 m over the feet is a waist-high vault |
 | mantle.chestMax | 1.6 m | measured | 036g: ledge 1.0-1.6 m is chest-high (no scramble); higher is a high mantle |
 | mantle.vaultTime | 0.35 s | measured | measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
@@ -128,7 +128,7 @@ Scripted breaks:
 | mantle.chestDip | 0.04 m | provisional | 036g asks 0.03-0.05 m; measured no dip (bug, 036h fixes it) |
 | mantle.chestPull | 0.35 s | measured | measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
 | mantle.chestStep | 0.25 s | measured | measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
-| mantle.exitRatio | 0.7  | provisional | 036g configured exit = 0.7 x entry (run speed before the jump or wall contact); measured 0.85 (bug, 036h fixes it) |
+| mantle.exitRatio | 0.7  | provisional | 036g configured exit = 0.7 x entry (entry = speed on the last grounded frame, lastGroundH); measured 0.85 (bug, 036h fixes it) |
 | mantle.vaultExit | 0.85  | provisional | 036g configured 0.85 x entry; measured 0.99-1.00 (not applied yet) |
 | mantle.exitMin | 2 m/s | provisional | 036g configured minimum exit speed |
 | mantle.overDist | 0.8 m | provisional | not measured |
@@ -152,7 +152,7 @@ Scripted breaks:
 | CP1 | B001 | (-6.00, 4.00, -8.00) | 0 | 0.00 |
 | CP2 | B003 | (-4.98, 17.89, 2.16) | 180 | 10.38 |
 | CP3 | B003 | (-4.98, 33.00, -9.20) | 180 | 15.80 |
-| CP4 | B006 | (48.46, 16.00, -11.70) | 90 | 27.88 |
+| CP4 | B006 | (48.46, 16.00, -11.70) | 90 | 27.84 |
 
 ## Camera regions
 
@@ -166,12 +166,12 @@ Trigger volume = the player path during the region, padded 1.5 m.
 | 6.54 | 10.82 | exterior | `{"anchor":[0.5,0,-2],"dy":1}` | center (-5.33, 13.79, 1.46), size (3.70, 14.80, 4.40) |
 | 10.82 | 12.19 | follow | `{"blend":1}` | center (-4.98, 18.03, -3.77), size (3.00, 7.06, 12.06) |
 | 12.19 | 15.10 | exterior | `{"anchor":[1.5,0,-6.75],"dy":1.5}` | center (-4.98, 24.90, -6.76), size (3.00, 20.18, 6.28) |
-| 15.10 | 16.14 | follow | `{"blend":1}` | center (-4.98, 33.23, -9.89), size (3.00, 6.14, 5.98) |
-| 16.14 | 17.94 | vista | `{"pos":[-9,35.5,-15],"target":[30,29,-11],"fov":55,"drift":[0.8,0.1,0],"blend":1.2}` | center (-2.49, 33.90, -11.70), size (7.99, 4.80, 3.00) |
-| 17.94 | 22.48 | follow | `{"blend":1.2}` | center (15.52, 33.90, -11.70), size (34.00, 4.80, 3.00) |
-| 22.48 | 24.17 | reveal | `{"look":"F","pitch":50,"arm":5,"blend":0.4}` | center (32.67, 29.14, -11.70), size (6.30, 14.33, 3.00) |
-| 24.17 | 29.04 | follow | `{"blend":0.8}` | center (41.43, 20.40, -14.20), size (17.05, 11.80, 8.00) |
-| 29.04 | 31.35 | close | defaults (arm 5 m, pitch 15°, FOV 60°) | center (48.46, 16.90, -17.70), size (3.00, 4.80, 5.00) |
+| 15.10 | 16.12 | follow | `{"blend":1}` | center (-4.98, 33.23, -9.99), size (3.00, 6.14, 6.17) |
+| 16.12 | 17.91 | vista | `{"pos":[-9,35.5,-15],"target":[30,29,-11],"fov":55,"drift":[0.8,0.1,0],"blend":1.2}` | center (-2.52, 33.90, -11.70), size (7.91, 4.80, 3.00) |
+| 17.91 | 22.44 | follow | `{"blend":1.2}` | center (15.52, 33.90, -11.70), size (34.00, 4.80, 3.00) |
+| 22.44 | 24.13 | reveal | `{"look":"F","pitch":50,"arm":5,"blend":0.4}` | center (32.67, 29.14, -11.70), size (6.30, 14.33, 3.00) |
+| 24.13 | 29.01 | follow | `{"blend":0.8}` | center (41.43, 20.40, -14.20), size (17.05, 11.80, 8.00) |
+| 29.01 | 31.31 | close | defaults (arm 5 m, pitch 15°, FOV 60°) | center (48.46, 16.90, -17.70), size (3.00, 4.80, 5.00) |
 
 ## Dialogue triggers
 
@@ -183,10 +183,10 @@ Lines: placeholder lines written for the previs, not approved story.
 | 4.22 | B002 | (6.27, 4.14, 7.36) | Handler: Push off. Deck's behind you. | center (5.30, 6.08, 7.36), size (5.95, 7.88, 4.00) |
 | 6.54 | B002 | (-4.98, 7.89, 2.16) | Handler: Cable's sound. Climb. | center (-4.98, 9.18, 2.16), size (4.00, 6.58, 4.00) |
 | 10.82 | B003 | (-4.98, 17.89, 0.76) | Handler: Plate's loose above you. Up the slot, fast. | center (-4.98, 18.97, -0.21), size (4.00, 6.18, 5.95) |
-| 16.14 | B004 | (-4.98, 33.00, -11.70) | Runner: Okay. Worth the climb. | center (-4.14, 33.90, -11.70), size (5.69, 5.80, 4.00) |
-| 18.34 | B005 | (2.68, 33.00, -11.70) | Handler: Bridge is old. Don't stop. | center (4.12, 33.90, -11.70), size (6.87, 5.80, 4.00) |
-| 22.48 | B006 | (31.02, 33.00, -11.70) | Handler: Hey. Talk to me. | center (31.32, 33.74, -11.70), size (4.60, 6.12, 4.00) |
-| 29.04 | B007 | (48.46, 16.00, -16.70) | Handler: Old-line clamps. Put them on. | center (48.46, 16.90, -17.16), size (4.00, 5.80, 4.91) |
+| 16.12 | B004 | (-4.98, 33.00, -11.70) | Runner: Okay. Worth the climb. | center (-4.13, 33.90, -11.70), size (5.71, 5.80, 4.00) |
+| 18.31 | B005 | (2.68, 33.00, -11.70) | Handler: Bridge is old. Don't stop. | center (4.12, 33.90, -11.70), size (6.87, 5.80, 4.00) |
+| 22.44 | B006 | (31.02, 33.00, -11.70) | Handler: Hey. Talk to me. | center (31.32, 33.74, -11.70), size (4.60, 6.12, 4.00) |
+| 29.01 | B007 | (48.46, 16.00, -16.70) | Handler: Old-line clamps. Put them on. | center (48.46, 16.90, -17.16), size (4.00, 5.80, 4.91) |
 
 Lines never replay on respawn. One blip per speaker.
 

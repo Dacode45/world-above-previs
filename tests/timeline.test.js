@@ -42,7 +42,9 @@ test('camera has no cuts: it moves less than 0.6 m per 1/60 s', () => {
   }
 });
 
-const KNOWN = {}; // level id -> ['rule step', ...] for errors that wait on a director redesign
+// level id -> ['rule step', ...] for errors that wait on a director redesign.
+// Both come from the 3.8 m mantle reach (809d1ab CLIMB_SCRAMBLE_REACH), sent to the director 2026-12-02.
+const KNOWN = { b002: ['scramble 7'], b006: ['breach 15'] };
 test('every level passes the checker with no errors except the known ones', async () => {
   const { check } = await import('../src/checker.js');
   for (const id of ['twin', 'b002', 'b003', 'b004', 'b004alt', 'b005', 'b006'])
@@ -64,4 +66,10 @@ test('a sled is a pure function of time: it speeds up, holds its speed, brakes t
   const ride = tl.segments.filter(s => s.verb === 'RIDE' && s.action.sled === 'S1'), l = t => s1.toLocal(s1.pose(t), sample(tl, t).p);
   const l0 = l(ride[0].t0 + 0.01), l1 = l(ride[2].t0 + ride[2].dur - 0.01);
   assert.ok(Math.hypot(l0[0] - l1[0], l0[1] - l1[1], l0[2] - l1[2]) < 1e-6);
+});
+
+test('a mantle after a pipe release scales its exit by the speed on the last grounded frame, not the release speed', () => {
+  const tl = compile(level('b002'), cal), i = tl.segments.findIndex((s, k) => s.verb === 'MANTLE' && tl.segments[k - 1].verb === 'DISMOUNT');
+  const ground = tl.segments.slice(0, i).filter(s => s.verb === 'RUN').pop().end.speed, m = tl.segments[i];
+  assert.ok(Math.abs(m.end.speed - Math.max(tl.C.mantle.exitMin, tl.C.mantle.exitRatio * ground)) < 1e-9, `${m.end.speed} vs ground ${ground}`);
 });

@@ -1,6 +1,6 @@
 // Compile a traversal sentence into a chain of curves joined at contact points, and sample it.
 // sample(tl, t) is a pure function of t: same t, same result, in any seek order.
-import { VERBS, numbers } from './curves.js';
+import { VERBS, GROUNDED, numbers } from './curves.js';
 import { topOf, byId, sdist } from './geom.js';
 import { deg, headingOf, angleLerp, smooth, clamp, sub, scale, yawOf } from './math.js';
 import { makeSled, posed } from './sled.js';
@@ -53,6 +53,7 @@ export function compile(level, cal) {
     if (a.say) for (const line of [].concat(a.say)) { const l = typeof line === 'string' ? { text: line } : line; dialogue.push({ t: t + (l.delay || 0), dur: l.dur ?? 3.5, text: l.text, seg: i, beat }); }
     if (a.breaks) breaks.push({ id: a.breaks, t, seg: i });
     if (a.checkpoint) checkpoints.push({ id: a.checkpoint, t, seg: i, p: s.p, beat });
+    c.end.vIn = GROUNDED.has(a.verb) ? c.end.speed : s.vIn ?? s.speed;
     t += seg.dur; s = c.end;
   });
   if (!cams.length || cams[0].t > 0) cams.unshift({ t: 0, seg: 0, rig: 'follow' });

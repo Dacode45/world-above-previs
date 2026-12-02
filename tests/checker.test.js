@@ -14,24 +14,24 @@ test('a 9.5 m gap fails with a reach error naming the section, beat, segment, ti
   assert.equal(e.section, 'gap-fail'); assert.equal(e.beat, 'T1'); assert.equal(e.seg, 1); assert.equal(e.geo, 'B'); assert.equal(typeof e.t, 'number');
   assert.ok(summary(r).errors >= 1);
 });
-test('a mantle above 2.3 m fails, and a wallrun with no wall fails', () => {
+test('a mantle above 3.8 m fails, and a wallrun with no wall fails', () => {
   const lv = {
     id: 'x', start: { p: [0, 0, 0] },
-    geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [4, 1, 4] }, { id: 'L', type: 'box', p: [0, 1.5, 1.85], s: [4, 3, 1] }],
+    geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [4, 1, 4] }, { id: 'L', type: 'box', p: [0, 2.25, 1.85], s: [4, 4.5, 1] }],
     sentence: [{ beat: 'T', verb: 'RUN', dist: 1 }, { verb: 'MANTLE', ledge: 'L' }, { verb: 'WALLRUN', wall: 'R', dur: 1 }],
   };
   const r = check(compile(lv, cal));
   assert.ok(r.some(x => x.rule === 'mantle' && x.sev === 'error' && x.geo === 'L' && x.msg.includes('above the feet')), JSON.stringify(r));
   assert.ok(r.some(x => x.rule === 'wallrun' && x.msg.includes('no wall')));
 });
-test('a scramble wall that is not mantled must sit more than 2.3 m over the scramble peak', () => {
+test('a scramble wall that is not mantled must sit more than 3.8 m over the scramble peak', () => {
   const lv = h => ({
     id: 'x', start: { p: [0, 0, 0] },
     geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [4, 1, 6] }, { id: 'W', type: 'box', p: [0, h / 2, 1.5], s: [4, h, 0.6] }],
     sentence: [{ beat: 'T', verb: 'RUN', dist: 0.8 }, { verb: 'SCRAMBLE', wallId: 'W', allow: ['W'] }],
   });
   assert.ok(check(compile(lv(3.4), cal)).some(x => x.rule === 'scramble' && x.sev === 'error' && x.geo === 'W'));
-  assert.ok(!check(compile(lv(5.5), cal)).some(x => x.rule === 'scramble'));
+  assert.ok(!check(compile(lv(7), cal)).some(x => x.rule === 'scramble'));
 });
 test('a wall corner keeps the wallrun clock running across faces', () => {
   const lv = d2 => ({ id: 'x', start: { p: [0, 0, 0], speed: 9 }, geometry: [],
@@ -120,7 +120,7 @@ test('a pipe climb stops topGap under the pipe top, and a pipe has no mantle exi
   });
   const climb = r => r.filter(x => x.rule === 'climb');
   assert.deepEqual(climb(check(compile(lv(5 - cal.pipe.topGap.value), cal))), []);
-  assert.ok(climb(check(compile(lv(5.5), cal))).some(x => x.geo === 'P' && x.msg.includes('stops them')));
+  assert.ok(climb(check(compile(lv(7), cal))).some(x => x.geo === 'P' && x.msg.includes('stops them')));
   const m = lv(3); m.sentence[1] = { verb: 'MANTLE', ledge: 'F' };
   assert.ok(climb(check(compile(m, cal))).some(x => x.msg.includes('no pipe-top mantle')));
 });
