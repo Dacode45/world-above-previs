@@ -104,10 +104,10 @@ function riseCurve(s, vy0, g, dur, pose) {
 
 // Mantle (036g), by ledge height dh over the feet: waist-high vault in one move; chest-high catch, pull-up, step-over;
 // high adds a scramble (ease-out) up to ledge - catchBelow first. The catch dips and comes back up.
-// Exit speed is a share of the entry speed `vIn`: the speed on the last grounded frame (ParkourController lastGroundH).
+// Exit speed is a share of the horizontal speed at the catch (climb start frame, Studio 036i).
 const EASE = { out: u => 1 - (1 - u) * (1 - u), smooth: u => u * u * (3 - 2 * u), lin: u => u };
 function mantleCurve(s, a, C, landY) {
-  const M = C.mantle, dh = landY - s.p[1], vIn = s.vIn ?? s.speed;
+  const M = C.mantle, dh = landY - s.p[1], vIn = s.speed;
   let ph, kind, exit;   // phase: [dur, y at end, forward at end, ease, pose, dip]
   if (dh <= M.vaultMax) { kind = 'vault'; exit = M.vaultExit; ph = [[M.vaultTime, dh, M.overDist, 'smooth', 'mantle', 0]]; }
   else {
@@ -208,5 +208,3 @@ export const VERBS = {
   RIDE: (s, a, C, ctx) => ctx.ride(s, a),                             // stand on a moving sled (timeline.js)
 };
 VERBS.ZIGZAG = VERBS.WALLJUMP;
-// Verbs that keep the feet on the ground. After any other verb the game still uses the last grounded speed (lastGroundH).
-export const GROUNDED = new Set(['RUN', 'SPRINT', 'WALK', 'PIPE', 'SLIDE', 'MANTLE', 'WAIT', 'RECOVER', 'EQUIP', 'RIDE']);

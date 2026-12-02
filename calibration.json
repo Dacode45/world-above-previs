@@ -36,7 +36,7 @@
     "up":         { "value": 6.2,  "unit": "m/s", "status": "provisional","src": "configured; P02 peaks +2.9..+3.35 m agree with gravity 7" }
   },
   "mantle": {
-    "maxLedge":   { "value": 3.8,  "unit": "m",   "status": "measured",   "src": "809d1ab CLIMB_SCRAMBLE_REACH: ledge top <= 3.8 m above the feet (the wall-continues check is 4.4 m); CALIBRATION.md still says 2.3. Draft 036i (B-220) will need a Jump or scramble for a ledge over 1.6 m from a grounded run" },
+    "maxLedge":   { "value": 2.3,  "unit": "m",   "status": "provisional","src": "planner 2026-12-02: Studio 036i sets CLIMB_SCRAMBLE_REACH back to 2.3 m (wall-continues 2.9 m) because the levels are built for it; 809d1ab had 3.8. Verify on 036i" },
     "vaultMax":   { "value": 1.0,  "unit": "m",   "status": "measured",   "src": "036g: ledge 0.5-1.0 m over the feet is a waist-high vault" },
     "chestMax":   { "value": 1.6,  "unit": "m",   "status": "measured",   "src": "036g: ledge 1.0-1.6 m is chest-high (no scramble); higher is a high mantle" },
     "vaultTime":  { "value": 0.35, "unit": "s",   "status": "measured",   "src": "measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times" },
@@ -51,7 +51,7 @@
     "chestDip":   { "value": 0.04, "unit": "m",   "status": "provisional","src": "036g asks 0.03-0.05 m; measured no dip (bug, 036h fixes it)" },
     "chestPull":  { "value": 0.35, "unit": "s",   "status": "measured",   "src": "measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times" },
     "chestStep":  { "value": 0.25, "unit": "s",   "status": "measured",   "src": "measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times" },
-    "exitRatio":  { "value": 0.7,  "unit": "",    "status": "provisional","src": "036g configured exit = 0.7 x entry (entry = speed on the last grounded frame, lastGroundH); measured 0.85 (bug, 036h fixes it)" },
+    "exitRatio":  { "value": 0.7,  "unit": "",    "status": "provisional","src": "036g configured exit = 0.7 x entry (036i: entry = horizontal speed on the climb start frame, the catch; provisional until 036i is verified); measured 0.85 (bug, 036h fixes it)" },
     "vaultExit":  { "value": 0.85, "unit": "",    "status": "provisional","src": "036g configured 0.85 x entry; measured 0.99-1.00 (not applied yet)" },
     "exitMin":    { "value": 2.0,  "unit": "m/s", "status": "provisional","src": "036g configured minimum exit speed" },
     "overDist":   { "value": 0.8,  "unit": "m",   "status": "provisional","src": "not measured" }
@@ -63,7 +63,8 @@
   },
   "chute": {
     "accel":      { "value": 1.2,  "unit": "m/s2","status": "provisional","src": "configured slope gravity; P02 duct" },
-    "maxSpeed":   { "value": 16.7, "unit": "m/s", "status": "measured",   "src": "P02 duct peak 16.7" }
+    "maxSpeed":   { "value": 16.7, "unit": "m/s", "status": "measured",   "src": "P02 duct peak 16.7" },
+    "slideFrom":  { "value": 30,   "unit": "deg", "status": "provisional","src": "planner 2026-12-02: a 30 deg chute is a slope the player slides off, not walkable up. Not measured" }
   },
   "pipe": {
     "climbSpeed": { "value": 2.6,  "unit": "m/s", "status": "configured", "src": "pipeClimbSpeed 2.6 (ParkourController.ts:172), not measured" },

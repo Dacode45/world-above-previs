@@ -371,7 +371,7 @@ function breachRule(tl, b, add_) {
     for (const g of G) if (!got.has(g.id) && tops(g)[0] < b.rim && [...got].some(([id, y]) => {
       const d = gapH(byId(tl.geometry, id), g);
       return tops(g)[0] <= y ? d <= jumpFar : tops(g)[0] <= y + reach && d <= C.mantle.overDist + C.body.radius;
-    })) { got.set(g.id, tops(g)[1]); grew = true; }
+    })) { got.set(g.id, tops(g)[Math.abs(g.pitch || 0) >= C.chute.slideFrom ? 0 : 1]); grew = true; } // a steep top slides the player to its low end
   }
   let best = start.id; for (const [id, y] of got) if (y > got.get(best)) best = id;
   const top = got.get(best), gap = b.rim - (top + reach), seg = tl.segments[tl.segments.length - 1];

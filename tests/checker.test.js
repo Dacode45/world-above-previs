@@ -14,7 +14,7 @@ test('a 9.5 m gap fails with a reach error naming the section, beat, segment, ti
   assert.equal(e.section, 'gap-fail'); assert.equal(e.beat, 'T1'); assert.equal(e.seg, 1); assert.equal(e.geo, 'B'); assert.equal(typeof e.t, 'number');
   assert.ok(summary(r).errors >= 1);
 });
-test('a mantle above 3.8 m fails, and a wallrun with no wall fails', () => {
+test('a mantle above 2.3 m fails, and a wallrun with no wall fails', () => {
   const lv = {
     id: 'x', start: { p: [0, 0, 0] },
     geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [4, 1, 4] }, { id: 'L', type: 'box', p: [0, 2.25, 1.85], s: [4, 4.5, 1] }],
@@ -24,7 +24,7 @@ test('a mantle above 3.8 m fails, and a wallrun with no wall fails', () => {
   assert.ok(r.some(x => x.rule === 'mantle' && x.sev === 'error' && x.geo === 'L' && x.msg.includes('above the feet')), JSON.stringify(r));
   assert.ok(r.some(x => x.rule === 'wallrun' && x.msg.includes('no wall')));
 });
-test('a scramble wall that is not mantled must sit more than 3.8 m over the scramble peak', () => {
+test('a scramble wall that is not mantled must sit more than 2.3 m over the scramble peak', () => {
   const lv = h => ({
     id: 'x', start: { p: [0, 0, 0] },
     geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [4, 1, 6] }, { id: 'W', type: 'box', p: [0, h / 2, 1.5], s: [4, h, 0.6] }],
@@ -136,4 +136,11 @@ test('CATCH swings the body to the far side at hangRadius, facing the pipe; CLIM
   near(c.dur, cal.pipe.catchTime.value);
   near(k.end.p[1], 6 - cal.pipe.topGap.value);
   assert.deepEqual(check(tl).filter(x => x.rule === 'climb'), []);
+});
+test('a 30 deg top counts as reached at its low end only: the player slides off it', () => {
+  const lv = { id: 'x', start: { p: [0, 0, 0] }, breach: { rim: 20, from: 'F' },
+    geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [4, 1, 4] }, { id: 'R', type: 'box', p: [0, 1.4, 4.7], s: [4, 0.2, 6], pitch: 30 }],
+    sentence: [{ beat: 'T', verb: 'RUN', dist: 1 }] };
+  const b = check(compile(lv, cal)).find(x => x.rule === 'breach');
+  assert.ok(b && b.msg.includes('Reachable: F, R') && +b.msg.match(/at y (-?[\d.]+)/)[1] < 0.5, JSON.stringify(b));
 });
