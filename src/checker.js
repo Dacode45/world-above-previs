@@ -68,6 +68,8 @@ export function check(tl, { aspect = 4 / 3 } = {}) {
       const h = seg.info.height;
       if (h > C.mantle.maxLedge) add_('error', 'mantle', seg, seg.t0, a.ledge ?? a.land, `ledge is ${h.toFixed(2)} m above the feet (limit ${C.mantle.maxLedge} m)`);
       if (h < 0) add_('error', 'mantle', seg, seg.t0, a.ledge ?? a.land, `ledge is below the feet (${h.toFixed(2)} m)`);
+      // 036i (B-220): with no Jump or scramble first, a grounded run climbs only waist and chest ledges.
+      if (h > C.mantle.chestMax && (seg.i === 0 || GROUND.has(S[seg.i - 1].verb))) add_('error', 'mantle', seg, seg.t0, a.ledge ?? a.land, `ledge is ${h.toFixed(2)} m above the feet from a grounded run; with no Jump or scramble first the game climbs only up to ${C.mantle.chestMax} m (036i)`);
       const ledge = byId(G, a.ledge ?? a.land);
       if (ledge?.tag === 'slick') add_('error', 'slick', seg, seg.t0, ledge.id, `mantle onto ${ledge.id}, a slick surface (refuses mantle)`);
       if (ledge && sdist(ledge, add(seg.start.p, [0, Math.min(h, topOf(ledge) - seg.start.p[1]) - 0.2, 0])) > C.body.radius + C.walljump.contactDist)

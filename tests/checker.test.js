@@ -144,3 +144,10 @@ test('a 30 deg top counts as reached at its low end only: the player slides off 
   const b = check(compile(lv, cal)).find(x => x.rule === 'breach');
   assert.ok(b && b.msg.includes('Reachable: F, R') && +b.msg.match(/at y (-?[\d.]+)/)[1] < 0.5, JSON.stringify(b));
 });
+test('from a grounded run, a mantle above chest height (1.6 m) fails; 1.2 m passes (036i)', () => {
+  const lv = h => ({ id: 'x', start: { p: [0, 0, 0] },
+    geometry: [{ id: 'F', type: 'box', p: [0, -0.5, 0], s: [4, 1, 4] }, { id: 'L', type: 'box', p: [0, h / 2, 1.85], s: [4, h, 1] }],
+    sentence: [{ beat: 'T', verb: 'RUN', dist: 1 }, { verb: 'MANTLE', ledge: 'L' }] });
+  const grounded = h => check(compile(lv(h), cal)).some(x => x.rule === 'mantle' && x.msg.includes('grounded run'));
+  assert.ok(grounded(2.0)); assert.ok(!grounded(1.2));
+});
