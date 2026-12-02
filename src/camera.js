@@ -15,14 +15,15 @@ const memo = (tl, name, key, fn) => {
 };
 
 // Smoothed heading: facing yaw over [t-1, t+anticipation], unwrapped, then averaged.
-// A 180° reversal turns into a steady orbit instead of a snap.
+// A 180° reversal turns into a steady orbit instead of a snap. The samples sit on a fixed time grid and the
+// weights fall to 0 at both window ends, so a step in the yaw moves the heading smoothly, not in jumps.
 function heading(tl, t) {
-  const A = tl.C.camera.anticipation, n = 16; let prev = null, sum = 0, wsum = 0;
-  for (let k = 0; k <= n; k++) {
-    const dt = -1 + (A + 1) * k / n, y = sample(tl, t + dt).yaw, u = prev == null ? y : angleLerp(prev, y, 1);
-    const w = 1 - Math.abs(dt) / (A + 1.1); sum += u * w; wsum += w; prev = u;
+  const A = tl.C.camera.anticipation, step = (A + 1) / 16; let prev = null, sum = 0, wsum = 0;
+  for (let j = Math.ceil((t - 1) / step); j * step <= t + A; j++) {
+    const dt = j * step - t, y = sample(tl, j * step).yaw, u = prev == null ? y : angleLerp(prev, y, 1);
+    const w = dt < 0 ? 1 + dt : 1 - dt / (A + 1e-9); sum += u * w; wsum += w; prev = u;
   }
-  return headingOf(sum / wsum);
+  return headingOf(wsum > 0 ? sum / wsum : sample(tl, t).yaw);
 }
 
 const back = (dir, pitch) => [-dir[0] * Math.cos(pitch), Math.sin(pitch), -dir[1] * Math.cos(pitch)];

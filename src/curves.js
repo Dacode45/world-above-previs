@@ -102,12 +102,32 @@ function riseCurve(s, vy0, g, dur, pose) {
     end: { p: add(s.p, [0, vy0 * dur - g * dur * dur / 2, 0]), h: s.h, speed: 0, vy: 0 } };
 }
 
+// Mantle (036g), by ledge height dh over the feet: waist-high vault in one move; chest-high catch, pull-up, step-over;
+// high adds a scramble (ease-out) up to ledge - catchBelow first. The catch dips and comes back up.
+// Exit speed is a share of the entry speed `vIn`: the run speed before the jump or the wall contact.
+const EASE = { out: u => 1 - (1 - u) * (1 - u), smooth: u => u * u * (3 - 2 * u), lin: u => u };
 function mantleCurve(s, a, C, landY) {
-  const M = C.mantle, dh = landY - s.p[1], t1 = Math.max(0.15, dh / M.riseSpeed), dur = t1 + M.overTime;
-  const at = τ => τ < t1
-    ? { p: add(s.p, [0, dh * clamp(τ / t1, 0, 1), 0]), yaw: yawOf(s.h), pose: 'mantle' }
-    : { p: at3(s.p, s.h, M.overDist * clamp((τ - t1) / M.overTime, 0, 1), dh), yaw: yawOf(s.h), pose: 'mantle' };
-  return { dur, at, info: { height: dh }, end: { p: at(dur).p, h: s.h, speed: 2, vy: 0 } };
+  const M = C.mantle, dh = landY - s.p[1], vIn = s.vIn ?? s.speed;
+  let ph, kind, exit;   // phase: [dur, y at end, forward at end, ease, pose, dip]
+  if (dh <= M.vaultMax) { kind = 'vault'; exit = M.vaultExit; ph = [[M.vaultTime, dh, M.overDist, 'smooth', 'mantle', 0]]; }
+  else {
+    const high = dh > M.chestMax, cy = high ? Math.max(0, dh - M.catchBelow) : 0, P = high ? 'high' : 'chest';
+    kind = P; exit = M.exitRatio;
+    ph = [[M[P + 'Catch'], cy, 0, 'lin', 'mantle', M[P + 'Dip']], [M[P + 'Pull'], dh, 0, 'smooth', 'mantle', 0], [M[P + 'Step'], dh, M.overDist, 'smooth', 'mantle', 0]];
+    if (high) ph.unshift([M.scrambleMin + (M.scrambleMax - M.scrambleMin) * clamp((cy - 0.5) / 1.0, 0, 1), cy, 0, 'out', 'scramble', 0]);
+  }
+  const dur = ph.reduce((t, q) => t + q[0], 0);
+  const at = τ => {
+    let t0 = 0, y = 0, f = 0;
+    for (const [i, [d, y1, f1, e, pose, dip]] of ph.entries()) {
+      if (τ < t0 + d || i === ph.length - 1) {
+        const u = clamp((τ - t0) / d, 0, 1), k = EASE[e](u);
+        return { p: at3(s.p, s.h, f + (f1 - f) * k, y + (y1 - y) * k - dip * Math.sin(Math.PI * u)), yaw: yawOf(s.h), pose };
+      }
+      t0 += d; y = y1; f = f1;
+    }
+  };
+  return { dur, at, info: { height: dh, mantle: kind }, end: { p: at(dur).p, h: s.h, speed: Math.max(M.exitMin, exit * vIn), vy: 0 } };
 }
 
 function slideCurve(s, a, C) {
@@ -162,13 +182,15 @@ export const VERBS = {
   PIPE: (s, a, C) => runCurve(s, a, C, Math.max(s.speed, 1)),          // run along the top of a pipe or beam, speed held
   JUMP: (s, a, C, ctx) => {
     const g = C.air.gravity, vy0 = g * C.air.jumpAirtime / 2, h = turn(s.h, parseTurn(a.dir));
-    return ballistic(s, h, s.speed * C.air.speedHeld, vy0, g, { landY: ctx.landY(a, s), gap: a.gap });
+    const b = ballistic(s, h, s.speed * C.air.speedHeld, vy0, g, { landY: ctx.landY(a, s), gap: a.gap });
+    b.end.vIn = s.speed;   // a mantle after the jump scales its exit by the run-up speed
+    return b;
   },
   DROP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir)), a.speed ?? s.speed, Math.min(0, s.vy), C.air.gravity, { landY: ctx.landY(a, s), gap: a.gap }),
   WALLRUN: wallrunCurve,
   CORNER: (s, a, C) => a.wall ? wallrunCurve(s, a, C) : cornerCurve(s, a, C),
   WALLJUMP: (s, a, C, ctx) => ballistic(s, turn(s.h, parseTurn(a.dir || 'B')), C.walljump.out, C.walljump.up, C.air.ctlGravity, { landY: ctx.landY(a, s), gap: a.gap }),
-  SCRAMBLE: (s, a, C) => { const g = C.air.ctlGravity, v = C.scramble.up; return riseCurve(s, v, g, a.dur ?? v / g, 'scramble'); },
+  SCRAMBLE: (s, a, C) => { const g = C.air.ctlGravity, v = C.scramble.up, r = riseCurve(s, v, g, a.dur ?? v / g, 'scramble'); r.end.vIn = s.vIn ?? s.speed; return r; },
   MANTLE: (s, a, C, ctx) => mantleCurve(s, a, C, ctx.landY(a, s)),
   SLIDE: slideCurve,
   CHUTE: chuteCurve,

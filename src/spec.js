@@ -74,7 +74,7 @@ export function specMarkdown(tl, report) {
   row(['#', 'Beat', 'Verb', 'Dir', 'Start (s)', 'Time (s)', 'From', 'To', 'Speed in → out (m/s)', 'Notes']); row(Array(10).fill('---'));
   for (const s of tl.segments) {
     const a = s.action, notes = [a.wall && `wall ${a.wall}`, a.wallId && `on ${a.wallId}`, a.land != null && `land ${a.land}`, a.ledge && `ledge ${a.ledge}`, a.gap != null && `gap ${a.gap} m`, a.pipe && `pipe ${a.pipe}`,
-      s.info.distance && `${f(s.info.distance)} m, drop ${f(s.info.drop)} m`, s.info.height != null && `mantle ${f(s.info.height)} m`].filter(Boolean).join('; ');
+      s.info.distance && `${f(s.info.distance)} m, drop ${f(s.info.drop)} m`, s.info.height != null && `mantle ${f(s.info.height)} m${s.info.mantle ? ` (${s.info.mantle})` : ""}`].filter(Boolean).join('; ');
     row([s.i, s.beat || '', s.verb, a.dir || 'F', f(s.t0), f(s.dur), P(s.start.p), P(s.end.p), `${f(s.start.speed, 1)} → ${f(s.end.speed, 1)}`, notes]);
   }
 

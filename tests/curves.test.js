@@ -34,9 +34,21 @@ test('slide: 9.5 m/s entry ends at 3.8 m/s after ~1.72 s and ~11 m', () => {
   const s = VERBS.SLIDE(st(9.5), {}, C); near(s.dur, 1.72, 0.03, 'time'); near(s.end.p[2], 11.0, 0.5, 'distance'); near(s.end.speed, 3.8, 1e-6, 'exit');
 });
 test('scramble: peak ~+2.75 m (P02 measured +2.9..3.35 with some entry speed)', () => near(VERBS.SCRAMBLE(st(0), {}, C).end.p[1], 2.75, 0.05, 'peak'));
-test('mantle: rises the ledge height, then moves over the lip', () => {
-  const m = VERBS.MANTLE(st(0), { land: 2.3 }, C, ctx);
-  near(m.end.p[1], 2.3, 1e-9, 'top'); near(m.end.p[2], C.mantle.overDist, 1e-9, 'over'); near(m.dur, 2.3 / 2.4 + 0.3, 1e-9, 'time');
+test('mantle (036g): high 1.21 s with a 0.06 m catch dip, chest 0.70 s, waist vault 0.35 s', () => {
+  const run = st(10), M = C.mantle;
+  const hi = VERBS.MANTLE(run, { land: 2.3 }, C, ctx);         // scramble rise 0.6 m -> 0.315 s
+  near(hi.dur, 1.215, 0.02, 'high total (T-33 measured 1.207-1.217)'); assert.equal(hi.info.mantle, 'high');
+  near(hi.end.p[1], 2.3, 1e-9, 'top'); near(hi.end.p[2], M.overDist, 1e-9, 'over'); near(hi.end.speed, 7, 1e-9, 'exit 0.7 x 10');
+  const tc = hi.dur - M.highStep - M.highPull - M.highCatch / 2;  // middle of the catch
+  near(hi.at(tc).p[1], 0.6 - 0.06, 1e-9, 'catch dip');
+  assert.equal(hi.at(0.1).pose, 'scramble');
+  const ch = VERBS.MANTLE(run, { land: 1.3 }, C, ctx);
+  near(ch.dur, 0.70, 1e-9, 'chest total'); assert.equal(ch.info.mantle, 'chest');
+  const wa = VERBS.MANTLE(run, { land: 0.8 }, C, ctx);
+  near(wa.dur, 0.35, 1e-9, 'vault'); near(wa.end.speed, 8.5, 1e-9, 'vault exit 0.85 x 10');
+  near(VERBS.MANTLE(st(0), { land: 2.3 }, C, ctx).end.speed, M.exitMin, 1e-9, 'standing start exit');
+  for (const m of [hi, ch, wa]) for (let t = 0; t < m.dur; t += 0.01)   // no jump between phases
+    assert.ok(Math.hypot(...m.at(t + 0.01).p.map((v, i) => v - m.at(t).p[i])) < 0.15, `jump at ${t}`);
 });
 test('pipe transfer: 5.5 m covered with ~-0.55 m height change (03A)', () => {
   const t = VERBS.TRANSFER(st(0), { gap: 5.5 }, C, ctx); near(t.end.p[1], -0.55, 0.05, 'height'); near(-t.end.p[2], 5.5, 1e-9, 'gap');

@@ -1,6 +1,6 @@
 # Studio spec: B004 First emergence, Alternate A (head house, lines on the move) (`b004alt`)
 
-Status: Alternate A from the end of design/sections/b004-first-emergence.md (2026-12-01). Same route as b004, plus a head house over the hatch; L1-L2 on the overlook, L3-L5 on the walk to the relay bridge. Units: metres, Y up. Same world as B002 and B003: shaft axis at (-5, 5), shaft top (roof) y 28.9. Starts where B003 ends, on the hatch deck (y 24.9). Perfect run: 31.28 s.
+Status: Alternate A from the end of design/sections/b004-first-emergence.md (2026-12-01). Same route as b004, plus a head house over the hatch; L1-L2 on the overlook, L3-L5 on the walk to the relay bridge. Units: metres, Y up. Same world as B002 and B003: shaft axis at (-5, 5), shaft top (roof) y 28.9. Starts where B003 ends, on the hatch deck (y 24.9). Perfect run: 31.33 s.
 Checker: **0 errors, 0 warnings**. Numbers from `calibration.json` (CALIBRATION.md as of 2026-11-30 (03B repeat pass)).
 
 ## Traversal sentence
@@ -12,9 +12,9 @@ Checker: **0 errors, 0 warnings**. Numbers from `calibration.json` (CALIBRATION.
 | Beat | Name | Chapter | Starts (s) |
 | --- | --- | --- | --- |
 | B004.1 | Rise into light | First emergence | 0.00 |
-| B004.2 | Pipes over the sky | First emergence | 2.71 |
-| B004.3 | Stillness | First emergence | 11.94 |
-| B004.4 | The goal and the slip | First emergence | 22.34 |
+| B004.2 | Pipes over the sky | First emergence | 2.80 |
+| B004.3 | Stillness | First emergence | 11.98 |
+| B004.4 | The goal and the slip | First emergence | 22.38 |
 
 ## Geometry
 
@@ -155,23 +155,23 @@ Box: centre and full size. Yaw turns about +Y; pitch then tilts the long (local 
 | 2 | B004.1 | CATCH | F | 0.44 | 0.50 | (-9.56, 25.27, -12.40) | (-9.56, 25.27, -14.10) | 8.6 → 0.0 | pipe H_pipe |
 | 3 | B004.1 | CLIMB | F | 0.94 | 0.63 | (-9.56, 25.27, -14.10) | (-9.56, 26.90, -14.10) | 0.0 → 0.0 | pipe H_pipe |
 | 4 | B004.1 | DISMOUNT | F | 1.57 | 0.03 | (-9.56, 26.90, -14.10) | (-9.56, 26.97, -14.30) | 0.0 → 6.5 | gap 0.2 m |
-| 5 | B004.1 | MANTLE | F | 1.60 | 1.11 | (-9.56, 26.97, -14.30) | (-9.56, 28.90, -15.10) | 6.5 → 2.0 | ledge H_roofS; mantle 1.93 m |
-| 6 | B004.2 | RUN | F | 2.71 | 0.51 | (-9.56, 28.90, -15.10) | (-9.56, 28.90, -18.80) | 2.0 → 9.5 |  |
-| 7 | B004.2 | RUN | R90 | 3.22 | 1.55 | (-9.56, 28.90, -18.80) | (5.94, 28.90, -18.80) | 9.5 → 10.1 |  |
-| 8 | B004.2 | JUMP | F | 4.77 | 0.20 | (5.94, 28.90, -18.80) | (7.94, 29.47, -18.80) | 10.1 → 10.1 | gap 2 m |
-| 9 | B004.2 | ROTATE | R90 | 4.96 | 0.22 | (7.94, 29.47, -18.80) | (8.64, 29.47, -19.50) | 10.1 → 0.0 | pipe P1 |
-| 10 | B004.2 | TRANSFER | F | 5.18 | 0.46 | (8.64, 29.47, -19.50) | (8.64, 29.79, -22.50) | 0.0 → 6.5 | gap 3 m; pipe P2 |
-| 11 | B004.2 | ROTATE | L90 | 5.65 | 0.22 | (8.64, 29.79, -22.50) | (9.34, 29.79, -23.20) | 6.5 → 0.0 | pipe P2 |
-| 12 | B004.2 | TRANSFER | F | 5.87 | 0.46 | (9.34, 29.79, -23.20) | (12.34, 30.10, -23.20) | 0.0 → 6.5 | gap 3 m; pipe P3 |
-| 13 | B004.2 | ROTATE | L90 | 6.33 | 0.22 | (12.34, 30.10, -23.20) | (13.04, 30.10, -22.50) | 6.5 → 0.0 | pipe P3 |
-| 14 | B004.2 | DISMOUNT | F | 6.55 | 0.74 | (13.04, 30.10, -22.50) | (13.04, 29.90, -17.72) | 0.0 → 6.5 | land R_deck |
-| 15 | B004.2 | WALK | L90 | 7.28 | 1.46 | (13.04, 29.90, -17.72) | (16.84, 29.90, -17.72) | 6.5 → 2.0 |  |
-| 16 | B004.2 | PIPE | F | 8.74 | 3.20 | (16.84, 29.90, -17.72) | (23.24, 29.90, -17.72) | 2.0 → 2.0 | pipe H1 |
-| 17 | B004.3 | WALK | F | 11.94 | 1.00 | (23.24, 29.90, -17.72) | (25.24, 29.90, -17.72) | 2.0 → 2.0 |  |
-| 18 | B004.3 | WALK | R90 | 12.94 | 2.00 | (25.24, 29.90, -17.72) | (25.24, 29.90, -13.72) | 2.0 → 2.0 |  |
-| 19 | B004.3 | WAIT | F | 14.94 | 7.40 | (25.24, 29.90, -13.72) | (25.24, 29.90, -13.72) | 2.0 → 0.0 |  |
-| 20 | B004.4 | WALK | L90 | 22.34 | 3.45 | (25.24, 29.90, -13.72) | (31.74, 29.90, -13.72) | 0.0 → 2.0 |  |
-| 21 | B004.4 | WALK | R90 | 25.78 | 5.50 | (31.74, 29.90, -13.72) | (31.74, 29.90, -2.72) | 2.0 → 2.0 |  |
+| 5 | B004.1 | MANTLE | F | 1.60 | 1.20 | (-9.56, 26.97, -14.30) | (-9.56, 28.90, -15.10) | 6.5 → 4.5 | ledge H_roofS; mantle 1.93 m (high) |
+| 6 | B004.2 | RUN | F | 2.80 | 0.46 | (-9.56, 28.90, -15.10) | (-9.56, 28.90, -18.80) | 4.5 → 9.6 |  |
+| 7 | B004.2 | RUN | R90 | 3.27 | 1.54 | (-9.56, 28.90, -18.80) | (5.94, 28.90, -18.80) | 9.6 → 10.1 |  |
+| 8 | B004.2 | JUMP | F | 4.81 | 0.20 | (5.94, 28.90, -18.80) | (7.94, 29.47, -18.80) | 10.1 → 10.1 | gap 2 m |
+| 9 | B004.2 | ROTATE | R90 | 5.01 | 0.22 | (7.94, 29.47, -18.80) | (8.64, 29.47, -19.50) | 10.1 → 0.0 | pipe P1 |
+| 10 | B004.2 | TRANSFER | F | 5.23 | 0.46 | (8.64, 29.47, -19.50) | (8.64, 29.79, -22.50) | 0.0 → 6.5 | gap 3 m; pipe P2 |
+| 11 | B004.2 | ROTATE | L90 | 5.69 | 0.22 | (8.64, 29.79, -22.50) | (9.34, 29.79, -23.20) | 6.5 → 0.0 | pipe P2 |
+| 12 | B004.2 | TRANSFER | F | 5.91 | 0.46 | (9.34, 29.79, -23.20) | (12.34, 30.10, -23.20) | 0.0 → 6.5 | gap 3 m; pipe P3 |
+| 13 | B004.2 | ROTATE | L90 | 6.37 | 0.22 | (12.34, 30.10, -23.20) | (13.04, 30.10, -22.50) | 6.5 → 0.0 | pipe P3 |
+| 14 | B004.2 | DISMOUNT | F | 6.59 | 0.74 | (13.04, 30.10, -22.50) | (13.04, 29.90, -17.72) | 0.0 → 6.5 | land R_deck |
+| 15 | B004.2 | WALK | L90 | 7.33 | 1.46 | (13.04, 29.90, -17.72) | (16.84, 29.90, -17.72) | 6.5 → 2.0 |  |
+| 16 | B004.2 | PIPE | F | 8.79 | 3.20 | (16.84, 29.90, -17.72) | (23.24, 29.90, -17.72) | 2.0 → 2.0 | pipe H1 |
+| 17 | B004.3 | WALK | F | 11.98 | 1.00 | (23.24, 29.90, -17.72) | (25.24, 29.90, -17.72) | 2.0 → 2.0 |  |
+| 18 | B004.3 | WALK | R90 | 12.98 | 2.00 | (25.24, 29.90, -17.72) | (25.24, 29.90, -13.72) | 2.0 → 2.0 |  |
+| 19 | B004.3 | WAIT | F | 14.98 | 7.40 | (25.24, 29.90, -13.72) | (25.24, 29.90, -13.72) | 2.0 → 0.0 |  |
+| 20 | B004.4 | WALK | L90 | 22.38 | 3.45 | (25.24, 29.90, -13.72) | (31.74, 29.90, -13.72) | 0.0 → 2.0 |  |
+| 21 | B004.4 | WALK | R90 | 25.83 | 5.50 | (31.74, 29.90, -13.72) | (31.74, 29.90, -2.72) | 2.0 → 2.0 |  |
 
 ## Mechanics used (from calibration.json)
 
@@ -186,8 +186,23 @@ Box: centre and full size. Yaw turns about +Y; pitch then tilts the long (local 
 | air.ctlGravity | 7 m/s2 | provisional | controller air (wall jump, scramble, pipe release). Code: gravity 9.81 (ParkourController.ts:156, space.csn defaults). Measured P02 scramble peaks and the chamber chain fit 7. Not settled: 010c T-27 measures it |
 | air.speedHeld | 1 x | measured | 03B horizontal speed held 100% with a touch joystick |
 | mantle.maxLedge | 2.3 m | measured | mantle ledge <= 2.3 m above feet |
-| mantle.riseSpeed | 2.4 m/s | derived | 03B rises 4.7->7.0 m in ~0.95 s |
-| mantle.overTime | 0.3 s | measured | 03B 'over 0.3 s' |
+| mantle.vaultMax | 1 m | measured | 036g: ledge 0.5-1.0 m over the feet is a waist-high vault |
+| mantle.chestMax | 1.6 m | measured | 036g: ledge 1.0-1.6 m is chest-high (no scramble); higher is a high mantle |
+| mantle.vaultTime | 0.35 s | measured | measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
+| mantle.catchBelow | 1.7 m | measured | 036g: high mantle scrambles the feet up to ledge top - 1.7 m, then catches |
+| mantle.scrambleMin | 0.3 s | measured | 036g: scramble 0.30 s at rise <= 0.5 m, linear to 0.45 s at >= 1.5 m, ease-out. measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
+| mantle.scrambleMax | 0.45 s | provisional | 036g configured; only the 0.30 s end measured (T-33 rise 1.3 m gave 0.303 s: check) |
+| mantle.highCatch | 0.15 s | measured | measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
+| mantle.highDip | 0.06 m | measured | 036g T-33 dip 0.059-0.060 m |
+| mantle.highPull | 0.45 s | measured | measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
+| mantle.highStep | 0.3 s | measured | 036g 0.312 s (target 0.30) |
+| mantle.chestCatch | 0.1 s | measured | measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
+| mantle.chestDip | 0.04 m | provisional | 036g asks 0.03-0.05 m; measured no dip (bug, 036h fixes it) |
+| mantle.chestPull | 0.35 s | measured | measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
+| mantle.chestStep | 0.25 s | measured | measured 036g at 809d1ab (T-33/T-33b/T-33c x5, phases within 0.01 s); 036h keeps the phase times |
+| mantle.exitRatio | 0.7  | provisional | 036g configured exit = 0.7 x entry (run speed before the jump or wall contact); measured 0.85 (bug, 036h fixes it) |
+| mantle.vaultExit | 0.85  | provisional | 036g configured 0.85 x entry; measured 0.99-1.00 (not applied yet) |
+| mantle.exitMin | 2 m/s | provisional | 036g configured minimum exit speed |
 | mantle.overDist | 0.8 m | provisional | not measured |
 | pipe.climbSpeed | 2.6 m/s | configured | pipeClimbSpeed 2.6 (ParkourController.ts:172), not measured |
 | pipe.hangRadius | 1 m | configured | pipe radius 0.35 + pipeOffset 0.35 + capsule 0.3, axis to body centre (ParkourController.ts:171,1176) |
@@ -204,9 +219,9 @@ Box: centre and full size. Yaw turns about +Y; pitch then tilts the long (local 
 
 | ID | Beat | Position | Facing yaw (°) | Time (s) |
 | --- | --- | --- | --- | --- |
-| CP1 | B004.2 | (-9.56, 28.90, -15.10) | 180 | 2.71 |
-| CP2 | B004.2 | (13.04, 29.90, -17.72) | 0 | 7.28 |
-| CP3 | B004.3 | (23.24, 29.90, -17.72) | 90 | 11.94 |
+| CP1 | B004.2 | (-9.56, 28.90, -15.10) | 180 | 2.80 |
+| CP2 | B004.2 | (13.04, 29.90, -17.72) | 0 | 7.33 |
+| CP3 | B004.3 | (23.24, 29.90, -17.72) | 90 | 11.98 |
 
 ## Camera regions
 
@@ -216,12 +231,12 @@ Trigger volume = the player path during the region, padded 1.5 m.
 | --- | --- | --- | --- | --- |
 | 0.00 | 0.94 | follow | defaults (arm 5 m, pitch 15°, FOV 60°) | center (-9.13, 25.98, -11.73), size (3.85, 5.17, 7.72) |
 | 0.94 | 1.60 | exterior | `{"anchor":[-9.56,0,-11.1],"dy":0.6,"blend":0.4}` | center (-9.56, 27.01, -14.17), size (3.00, 6.48, 3.15) |
-| 1.60 | 2.71 | exterior | `{"anchor":[-9.56,0,-11.1],"dy":1.4,"tilt":10,"blend":0.6}` | center (-9.56, 28.83, -14.69), size (3.00, 6.73, 3.79) |
-| 2.71 | 5.18 | follow | `{"blend":0.9}` | center (-0.46, 30.08, -17.30), size (21.20, 5.37, 7.40) |
-| 5.18 | 6.55 | exterior | `{"anchor":[16.5,0,-21],"dy":2.5,"fov":70,"blend":0.5}` | center (10.81, 30.72, -21.35), size (7.33, 5.49, 6.70) |
-| 6.55 | 11.94 | follow | `{"blend":0.8}` | center (18.14, 31.08, -20.11), size (13.20, 5.37, 7.78) |
-| 11.94 | 22.34 | vista | `{"pos":[25.2,32.2,-19.8],"target":[25,70,800],"fov":60,"drift":[0,0.06,-0.22],"blend":1.5}` | center (24.24, 30.80, -15.72), size (5.00, 4.80, 7.00) |
-| 22.34 | 31.28 | follow | `{"blend":1.5}` | center (28.49, 30.80, -8.22), size (9.50, 4.80, 14.00) |
+| 1.60 | 2.80 | exterior | `{"anchor":[-9.56,0,-11.1],"dy":1.4,"tilt":10,"blend":0.6}` | center (-9.56, 28.83, -14.70), size (3.00, 6.73, 3.80) |
+| 2.80 | 5.23 | follow | `{"blend":0.9}` | center (-0.46, 30.08, -17.30), size (21.20, 5.37, 7.40) |
+| 5.23 | 6.59 | exterior | `{"anchor":[16.5,0,-21],"dy":2.5,"fov":70,"blend":0.5}` | center (10.81, 30.72, -21.35), size (7.33, 5.49, 6.70) |
+| 6.59 | 11.98 | follow | `{"blend":0.8}` | center (18.14, 31.08, -20.11), size (13.20, 5.37, 7.78) |
+| 11.98 | 22.38 | vista | `{"pos":[25.2,32.2,-19.8],"target":[25,70,800],"fov":60,"drift":[0,0.06,-0.22],"blend":1.5}` | center (24.24, 30.80, -15.72), size (5.00, 4.80, 7.00) |
+| 22.38 | 31.33 | follow | `{"blend":1.5}` | center (28.49, 30.80, -8.22), size (9.50, 4.80, 14.00) |
 
 ## Dialogue triggers
 
@@ -229,11 +244,11 @@ Lines: slots only (speaker and slot id); the text is not written yet.
 
 | Time (s) | Beat | Player position | Line | Trigger volume |
 | --- | --- | --- | --- | --- |
-| 16.44 | B004.3 | (25.24, 29.90, -13.72) | VERA: L1 | center (25.24, 30.80, -13.72), size (4.00, 5.80, 4.00) |
-| 19.24 | B004.3 | (25.24, 29.90, -13.72) | JUNE: L2 | center (25.24, 30.80, -13.72), size (4.00, 5.80, 4.00) |
-| 22.64 | B004.4 | (25.53, 29.90, -13.72) | VERA: L3 | center (25.80, 30.80, -13.72), size (4.53, 5.80, 4.00) |
-| 25.94 | B004.4 | (31.74, 29.90, -13.41) | JUNE: L4 | center (31.74, 30.80, -13.11), size (4.00, 5.80, 4.60) |
-| 29.24 | B004.4 | (31.74, 29.90, -6.81) | JUNE: L5 | center (31.74, 30.80, -6.51), size (4.00, 5.80, 4.60) |
+| 16.48 | B004.3 | (25.24, 29.90, -13.72) | VERA: L1 | center (25.24, 30.80, -13.72), size (4.00, 5.80, 4.00) |
+| 19.28 | B004.3 | (25.24, 29.90, -13.72) | JUNE: L2 | center (25.24, 30.80, -13.72), size (4.00, 5.80, 4.00) |
+| 22.68 | B004.4 | (25.53, 29.90, -13.72) | VERA: L3 | center (25.80, 30.80, -13.72), size (4.53, 5.80, 4.00) |
+| 25.98 | B004.4 | (31.74, 29.90, -13.41) | JUNE: L4 | center (31.74, 30.80, -13.11), size (4.00, 5.80, 4.60) |
+| 29.28 | B004.4 | (31.74, 29.90, -6.81) | JUNE: L5 | center (31.74, 30.80, -6.51), size (4.00, 5.80, 4.60) |
 
 Lines never replay on respawn. One blip per speaker.
 
